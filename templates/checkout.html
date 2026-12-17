@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block titulo %}Finalizar compra · Movimento Sem Toca{% endblock %}
+
+{% macro erro(campo) %}{% if erros.get(campo) %}<small class="err-msg" id="err-{{ campo }}">{{ erros[campo] }}</small>{% endif %}{% endmacro %}
+{% macro cls(campo) %}{% if erros.get(campo) %} err{% endif %}{% endmacro %}
+
+{% block header %}
+<div class="co-top">
+  <div class="container co-top-inner">
+    <a href="{{ url_for('index') }}" class="logo">
+      <svg width="30" height="30" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M17 2L29 7V16C29 24 24 29.5 17 32C10 29.5 5 24 5 16V7L17 2Z" fill="#0B2545"/><path d="M11 17L15 21L23 12" stroke="#0F9D58" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      {{ empresa.nome }}
+    </a>
+    <span class="co-secure">🔒 Compra segura</span>
+    <a class="link-btn" href="{{ url_for('ver_carrinho') }}">← Voltar ao carrinho</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="container">
+    <h1>Finalizar compra</h1>
+    <p class="lead-sm">Confira os dados e confirme. Você ainda pode voltar ao carrinho.</p>
+
+    <form class="two-col" method="post" action="{{ url_for('checkout') }}" id="coForm" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+      <div>
+        <!-- 1. Dados -->
+        <section class="card">
+          <h2>1. Seus dados</h2>
+          <p class="sub">Usamos estas informações para o contato e para o comprovante.</p>
+          <div class="fgrid">
+            <div class="f{{ cls('nome') }}"><label for="nome">Nome completo</label>
+              <input id="nome" name="nome" value="{{ form.get('nome', '') }}" autocomplete="name" placeholder="Como no documento" required>{{ erro('nome') }}</div>
+            <div class="f s3{{ cls('documento') }}"><label for="documento">CPF ou CNPJ</label>
+              <input id="documento" name="documento" value="{{ form.get('documento', '') }}" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required>{{ erro('documento') }}</div>
+            <div class="f s3{{ cls('telefone') }}"><label for="telefone">WhatsApp</label>
+              <input id="telefone" name="telefone" value="{{ form.get('telefone', '') }}" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" required>{{ erro('telefone') }}</div>
+            <div class="f{{ cls('email') }}"><label for="email">E-mail</label>
+              <input id="email" name="email" type="email" value="{{ form.get('email', '') }}" autocomplete="email" placeholder="voce@email.com" required>{{ erro('email') }}</div>
+          </div>
+        </section>
+
+        <!-- 2. Endereço + complemento -->
+        <section class="card">
+          <h2>2. Endereço do atendimento</h2>
+          <p class="sub">Onde nossa equipe fará a visita técnica.</p>
+          <div class="fgrid">
+            <div class="f s2{{ cls('cep') }}"><label for="cep">CEP</label>
+              <input id="cep" name="cep" value="{{ form.get('cep', '') }}" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9" required>{{ erro('cep') }}</div>
+            <div class="f s4" style="align-self:end;"><div class="cep-status" id="cepStatus" role="status"></div></div>
+            <div class="f s4{{ cls('rua') }}"><label for="rua">Rua / Avenida</label>
+              <input id="rua" name="rua" value="{{ form.get('rua', '') }}" autocomplete="address-line1" required>{{ erro('rua') }}</div>
+            <div class="f s2{{ cls('numero') }}"><label for="numero">Número</label>
+              <input id="numero" name="numero" value="{{ form.get('numero', '') }}" placeholder="Ex: 120" required>{{ erro('numero') }}</div>
+            <div class="f{{ cls('complemento') }}"><label for="complemento">Complemento <span class="opt">(apto, bloco, casa dos fundos)</span></label>
+              <input id="complemento" name="complemento" value="{{ form.get('complemento', '') }}" autocomplete="address-line2" placeholder="Ex: Apto 42, Bloco B" maxlength="60">{{ erro('complemento') }}</div>
+            <div class="f s2{{ cls('bairro') }}"><label for="bairro">Bairro</label>
+              <input id="bairro" name="bairro" value="{{ form.get('bairro', '') }}" required>{{ erro('bairro') }}</div>
+            <div class="f s3{{ cls('cidade') }}"><label for="cidade">Cidade</label>
+              <input id="cidade" name="cidade" value="{{ form.get('cidade', '') }}" autocomplete="address-level2" required>{{ erro('cidade') }}</div>
+            <div class="f s1 s1w{{ cls('uf') }}"><label for="uf">UF</label>
+              <input id="uf" name="uf" value="{{ form.get('uf', '') }}" maxlength="2" autocomplete="address-level1" style="text-transform:uppercase;" required>{{ erro('uf') }}</div>
+            <div class="f{{ cls('referencia') }}"><label for="referencia">Ponto de referência <span class="opt">(opcional)</span></label>
+              <input id="referencia" name="referencia" value="{{ form.get('referencia', '') }}" placeholder="Ex: ao lado da padaria" maxlength="80">{{ erro('referencia') }}</div>
+            <div class="f s3 half{{ cls('data_preferida') }}"><label for="data_preferida">Data preferida <span class="opt">(opcional)</span></label>
+              <input id="data_preferida" name="data_preferida" type="date" min="{{ amanha }}" value="{{ form.get('data_preferida', '') }}">{{ erro('data_preferida') }}</div>
+            <div class="f s3 half{{ cls('periodo') }}"><label for="periodo">Período</label>
+              <select id="periodo" name="periodo">{% for p in periodos %}<option value="{{ p }}" {% if form.get('periodo') == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>{{ erro('periodo') }}</div>
+          </div>
+        </section>
+
+        <!-- 3. Pagamento -->
+        <section class="card">
+          <h2>3. Pagamento</h2>
+          <p class="sub">Escolha como prefere pagar.</p>
+          <div class="pay-opts" role="radiogroup" aria-label="Forma de pagamento">
+            <label class="pay-opt"><input type="radio" name="metodo" value="cartao" {% if form.get('metodo', 'cartao') != 'pix' %}checked{% endif %}> Cartão de crédito</label>
+            <label class="pay-opt"><input type="radio" name="metodo" value="pix" {% if form.get('metodo') == 'pix' %}checked{% endif %}> Pix</label>
+          </div>
+
+          <div id="cardFields" {% if form.get('metodo') == 'pix' %}hidden{% endif %}>
+            <div class="fgrid">
+              <div class="f{{ cls('cartao_numero') }}"><label for="cartao_numero">Número do cartão</label>
+                <input id="cartao_numero" name="cartao_numero" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000">
+                <div class="brand-tag" id="brandTag"></div>{{ erro('cartao_numero') }}</div>
+              <div class="f{{ cls('cartao_nome') }}"><label for="cartao_nome">Nome impresso no cartão</label>
+                <input id="cartao_nome" name="cartao_nome" autocomplete="cc-name" style="text-transform:uppercase;">{{ erro('cartao_nome') }}</div>
+              <div class="f s2{{ cls('cartao_validade') }}"><label for="cartao_validade">Validade</label>
+                <input id="cartao_validade" name="cartao_validade" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5">{{ erro('cartao_validade') }}</div>
+              <div class="f s2{{ cls('cartao_cvv') }}"><label for="cartao_cvv">CVV</label>
+                <input id="cartao_cvv" name="cartao_cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4">{{ erro('cartao_cvv') }}</div>
+              <div class="f s2{{ cls('parcelas') }}"><label for="parcelas">Parcelas</label>
+                {% if max_parcelas > 1 %}
+                <select id="parcelas" name="parcelas">
+                  {% for n in range(1, max_parcelas + 1) %}<option value="{{ n }}" {% if form.get('parcelas') == n|string %}selected{% endif %}>{{ n }}x de {{ (total / n)|round|int|brl }} sem juros</option>{% endfor %}
+                </select>
+                {% else %}
+                <input type="hidden" name="parcelas" value="1"><input value="À vista (cobrança mensal)" disabled>
+                {% endif %}
+                {{ erro('parcelas') }}</div>
+            </div>
+            <p class="note">🔒 O número do cartão não é guardado: o pedido registra só a bandeira e os 4 últimos dígitos.</p>
+          </div>
+
+          <div id="pixFields" {% if form.get('metodo') != 'pix' %}hidden{% endif %}>
+            <p class="note" style="margin-top:0;">Ao confirmar, nossa equipe envia a chave Pix pelo WhatsApp. O atendimento é agendado assim que o pagamento é identificado.</p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="card sticky" aria-label="Resumo do pedido">
+        <h2 style="margin-bottom:16px;">Resumo do pedido</h2>
+        {% for i in itens %}
+        <div class="sum-row"><span>{{ i["quantidade"] }} × {{ i["nome"] }}{% if i["recorrente"] %} <span class="opt">({{ i["preco_centavos"]|brl }}/mês)</span>{% endif %}</span><span>{{ i["subtotal_centavos"]|brl }}</span></div>
+        {% endfor %}
+        <div class="sum-total"><span>{{ "Primeira cobrança" if itens|selectattr("recorrente")|list else "Total hoje" }}</span><strong>{{ total|brl }}</strong></div>
+        <button class="btn btn-wa btn-block" type="submit" id="coSubmit" style="font-size:16px; padding:16px 24px;">Confirmar pedido</button>
+        <p class="note">Ao confirmar, você concorda com os Termos de Uso e com a Política de Privacidade. Pagamento simulado nesta versão de demonstração.</p>
+      </aside>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="rmsp-data">{{ rmsp|tojson }}</script>
+<script src="{{ url_for('static', filename='js/checkout.js') }}"></script>
+{% endblock %}

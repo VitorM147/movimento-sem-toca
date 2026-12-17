@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Admin · Movimento Sem Toca{% endblock %}
+{% block head %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<div class="page"><div class="container" style="max-width:420px;">
+  <h1>Área administrativa</h1>
+  <p class="lead-sm">Entre para cadastrar e gerenciar os itens do site.</p>
+  <form class="card" method="post" autocomplete="off">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="f"><label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" required autofocus></div>
+    <button class="btn btn-navy btn-block" type="submit">Entrar</button>
+  </form>
+</div></div>
+{% endblock %}

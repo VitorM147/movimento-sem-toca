@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Carrinho · Movimento Sem Toca{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="container">
+    <h1>Seu carrinho</h1>
+    <p class="lead-sm">Os itens ficam salvos neste navegador, mesmo se você atualizar a página ou voltar depois.</p>
+
+    {% if itens %}
+    <div class="two-col">
+      <section class="card" aria-label="Itens do carrinho">
+        {% for item in itens %}
+        <div class="cart-item">
+          <div>
+            <div class="ci-name">{{ item["nome"] }}</div>
+            <div class="ci-meta">{{ item["descricao"] }}</div>
+          </div>
+          <div class="ci-price">
+            {{ item["subtotal_centavos"]|brl }}
+            {% if item["recorrente"] %}<small>por mês · {{ item["preco_centavos"]|brl }} cada</small>{% elif item["quantidade"] > 1 %}<small>{{ item["preco_centavos"]|brl }} cada</small>{% endif %}
+          </div>
+          <div class="ci-actions">
+            {# UPDATE: − e + enviam a quantidade já calculada, como no exemplo #}
+            <form method="post" action="{{ url_for('update') }}" class="qty" aria-label="Quantidade de {{ item['nome'] }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="plano_id" value="{{ item['plano_id'] }}">
+              <button type="submit" name="quantidade" value="{{ item['quantidade'] - 1 }}" aria-label="Diminuir quantidade">−</button>
+              <span aria-live="polite">{{ item["quantidade"] }}</span>
+              <button type="submit" name="quantidade" value="{{ item['quantidade'] + 1 }}" aria-label="Aumentar quantidade" {% if item["quantidade"] >= max_qtd %}disabled{% endif %}>+</button>
+            </form>
+            {# DELETE #}
+            <form method="post" action="{{ url_for('delete') }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="plano_id" value="{{ item['plano_id'] }}">
+              <button type="submit" class="link-btn">Excluir</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+
+      <aside class="card sticky" aria-label="Resumo">
+        <h2>Resumo</h2>
+        <div class="sum-total" style="border-top:none; margin-top:10px;">
+          <span>{{ "Primeira cobrança" if tem_recorrente else "Total" }}</span>
+          <strong>{{ total|brl }}</strong>
+        </div>
+        {% if tem_recorrente %}
+        <p class="note" style="margin-top:-8px; margin-bottom:14px;">Nos planos, o valor é mensal. Você revisa tudo antes de pagar.</p>
+        {% endif %}
+        <a class="btn btn-wa btn-block" href="{{ url_for('checkout') }}">Finalizar compra</a>
+        <div class="stack">
+          <a class="btn btn-outline btn-block" href="{{ url_for('index', _anchor='planos') }}">Continuar comprando</a>
+          <form method="post" action="{{ url_for('esvaziar') }}" style="text-align:center;">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="link-btn">Esvaziar carrinho</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+
+    {% else %}
+    <div class="card empty">
+      <h2>Seu carrinho está vazio</h2>
+      <p>Escolha um plano para começar.</p>
+      <a class="btn btn-navy" href="{{ url_for('index', _anchor='planos') }}">Ver planos</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

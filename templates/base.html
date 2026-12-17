@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block titulo %}Movimento Sem Toca{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body data-wa="{{ empresa.whatsapp }}">
+<a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+{% block header %}
+<!-- ============ HEADER ============ -->
+<header id="siteHeader">
+  <div class="container header-inner">
+    <a href="{{ url_for('index') }}" class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+        <path d="M17 2L29 7V16C29 24 24 29.5 17 32C10 29.5 5 24 5 16V7L17 2Z" fill="#0B2545"/>
+        <path d="M11 17L15 21L23 12" stroke="#0F9D58" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      {{ empresa.nome }}
+    </a>
+    <nav class="main-nav" id="mainNav" aria-label="Principal">
+      <a href="{{ url_for('index') }}#quem-somos">Quem Somos</a>
+      <a href="{{ url_for('index') }}#tecnologia">Tecnologia</a>
+      <a href="{{ url_for('index') }}#planos">Planos</a>
+      <a href="{{ url_for('index') }}#onde-atendemos">Onde Atendemos</a>
+      <a href="{{ url_for('pedidos') }}">Meus pedidos</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-wa" href="{{ wa_link('Olá, gostaria de falar com um especialista') }}" target="_blank" rel="noopener">
+        <svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.29-1.39a9.9 9.9 0 0 0 4.7 1.2h.01c5.46 0 9.91-4.45 9.91-9.9C21.96 6.45 17.5 2 12.04 2Zm0 18.02h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.14.82.84-3.06-.2-.31a8.15 8.15 0 0 1-1.25-4.32c0-4.51 3.68-8.19 8.2-8.19 2.2 0 4.26.86 5.82 2.42a8.15 8.15 0 0 1 2.41 5.79c0 4.51-3.68 8.19-8.12 8.19Zm4.5-6.13c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.96-.15.16-.29.18-.53.06-.25-.12-1.05-.39-1.99-1.24-.74-.65-1.23-1.46-1.38-1.71-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.85.83-.85 2.03s.87 2.35 1 2.51c.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.08.15-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+        <span class="wa-text">Falar com Especialista</span>
+      </a>
+      <a class="cart-btn" href="{{ url_for('ver_carrinho') }}" aria-label="Carrinho, {{ qtd }} {{ 'item' if qtd == 1 else 'itens' }}">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 2-1.5L21 7H6"/></svg>
+        {% if qtd %}<span class="cart-badge">{{ qtd }}</span>{% endif %}
+      </a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menu" aria-controls="mainNav" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{# Avisos (flash): mesmo mecanismo do exemplo; categoria "cart" mostra o atalho do carrinho #}
+{% with msgs = get_flashed_messages(with_categories=true) %}
+{% if msgs %}
+<div class="flash-wrap" role="status" aria-live="polite">
+  {% for cat, msg in msgs %}
+  <div class="flash {{ cat }}">
+    <span>{{ msg }}</span>
+    {% if cat == 'cart' %}<a href="{{ url_for('ver_carrinho') }}">Ver carrinho</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<main id="conteudo">
+{% block content %}{% endblock %}
+</main>
+
+{% block footer %}
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <div class="footer-logo">
+          <svg width="28" height="28" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+            <path d="M17 2L29 7V16C29 24 24 29.5 17 32C10 29.5 5 24 5 16V7L17 2Z" fill="#fff"/>
+            <path d="M11 17L15 21L23 12" stroke="#0B2545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          {{ empresa.nome }}
+        </div>
+        <p style="max-width:260px;">Paz para a sua casa. Cidades mais limpas.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Links úteis</h4>
+        <a href="{{ url_for('index') }}#quem-somos">Quem Somos</a>
+        <a href="{{ url_for('index') }}#tecnologia">Tecnologia</a>
+        <a href="{{ url_for('index') }}#planos">Planos</a>
+        <a href="{{ url_for('index') }}#onde-atendemos">Onde Atendemos</a>
+        <a href="{{ url_for('pedidos') }}">Meus pedidos</a>
+      </div>
+      <div class="footer-col">
+        <h4>Contato</h4>
+        <p>{{ empresa.telefone }}</p>
+        <p>{{ empresa.email }}</p>
+        <p>Seg. a Sáb. — 8h às 19h</p>
+      </div>
+      <div class="footer-col">
+        <h4>Institucional</h4>
+        <p>{{ empresa.razao }}</p>
+        <p>CNPJ: {{ empresa.cnpj }}</p>
+        <p>Responsável Técnico: {{ empresa.responsavel_tecnico }}</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 {{ empresa.nome }}. Todos os direitos reservados.</span>
+      <span class="secure-badge">🔒 Site seguro</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+<a class="float-wa" href="{{ wa_link('Olá, quero falar com a Movimento Sem Toca') }}" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.29-1.39a9.9 9.9 0 0 0 4.7 1.2h.01c5.46 0 9.91-4.45 9.91-9.9C21.96 6.45 17.5 2 12.04 2Zm0 18.02h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.14.82.84-3.06-.2-.31a8.15 8.15 0 0 1-1.25-4.32c0-4.51 3.68-8.19 8.2-8.19 2.2 0 4.26.86 5.82 2.42a8.15 8.15 0 0 1 2.41 5.79c0 4.51-3.68 8.19-8.12 8.19Zm4.5-6.13c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.96-.15.16-.29.18-.53.06-.25-.12-1.05-.39-1.99-1.24-.74-.65-1.23-1.46-1.38-1.71-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.85.83-.85 2.03s.87 2.35 1 2.51c.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.08.15-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+</a>
+
+<script src="{{ url_for('static', filename='js/site.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

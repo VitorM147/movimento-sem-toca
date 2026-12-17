@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+loja.db
+loja.db-wal
+loja.db-shm
+.secret_key
+.venv/
+.pytest_cache/

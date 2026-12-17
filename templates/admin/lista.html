@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Itens · Admin{% endblock %}
+{% block head %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<div class="page"><div class="container" style="max-width:980px;">
+  <div class="adm-top">
+    <div><h1>Itens à venda</h1>
+      <p class="lead-sm">{{ itens|length }} cadastrado(s). Itens ocultos não aparecem no site nem no carrinho.</p></div>
+    <div class="adm-actions">
+      <a class="btn btn-navy" href="{{ url_for('admin.novo') }}">+ Cadastrar item</a>
+      <form method="post" action="{{ url_for('admin.sair') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-outline" type="submit">Sair</button></form>
+    </div>
+  </div>
+  <section class="card" style="padding:8px 24px;">
+    {% for p in itens %}
+    <div class="adm-row {{ '' if p['ativo'] else 'off' }}">
+      <div class="adm-main">
+        <strong>{{ p['nome'] }}</strong>
+        {% if p['destaque'] %}<span class="tag">Mais escolhido</span>{% endif %}
+        {% if not p['ativo'] %}<span class="tag tag-off">Oculto</span>{% endif %}
+        <div class="adm-sub">{{ p['preco_centavos']|brl }}{{ '/mês' if p['recorrente'] else ' (único)' }}
+          · ordem {{ p['ordem'] }} · {{ p['vendas'] }} venda(s) · <code>{{ p['id'] }}</code></div>
+      </div>
+      <div class="adm-btns">
+        <a class="btn btn-outline btn-sm" href="{{ url_for('admin.editar', plano_id=p['id']) }}">Editar</a>
+        <form method="post" action="{{ url_for('admin.alternar_ativo', plano_id=p['id']) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-outline btn-sm" type="submit">{{ 'Ocultar' if p['ativo'] else 'Mostrar' }}</button></form>
+        {% if not p['vendas'] %}
+        <form method="post" action="{{ url_for('admin.excluir', plano_id=p['id']) }}"
+              onsubmit="return confirm('Excluir “{{ p['nome']|e }}”? Não dá para desfazer.')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-danger btn-sm" type="submit">Excluir</button></form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <p style="padding:24px 0;color:var(--gray-text);">Nenhum item ainda. Clique em “Cadastrar item”.</p>
+    {% endfor %}
+  </section>
+</div></div>
+{% endblock %}

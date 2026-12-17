@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block titulo %}Movimento Sem Toca — Controle de Pragas Inteligente{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">{% endblock %}
+{% block content %}
+<!-- ============ HERO / CARROSSEL (6 frases de impacto) ============ -->
+<section class="hero" id="hero" aria-roledescription="carrossel" aria-label="Destaques">
+  {% for s in slides %}
+  <div class="hero-slide{% if loop.first %} active{% endif %}" style="background-image:url('{{ s.img }}'),url('{{ s.img|replace('.jpg', '.svg') }}')" {% if not loop.first %}aria-hidden="true"{% endif %}>
+    <div class="hero-content">
+      <div class="hero-text">
+        <span class="hero-badge">🛡️ Controle de pragas inteligente e seguro</span>
+        {% if loop.first %}<h1>{{ s.h1 }}</h1>{% else %}<h2 class="h1like">{{ s.h1 }}</h2>{% endif %}
+        <p class="lead">{{ s.p }}</p>
+        <div class="hero-cta-wrap">
+          <a class="btn btn-wa btn-wa-lg" href="{{ wa_link('Olá, quero resolver o problema de pragas na minha casa') }}" target="_blank" rel="noopener">
+            <svg class="wa-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.29-1.39a9.9 9.9 0 0 0 4.7 1.2h.01c5.46 0 9.91-4.45 9.91-9.9C21.96 6.45 17.5 2 12.04 2Zm0 18.02h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.14.82.84-3.06-.2-.31a8.15 8.15 0 0 1-1.25-4.32c0-4.51 3.68-8.19 8.2-8.19 2.2 0 4.26.86 5.82 2.42a8.15 8.15 0 0 1 2.41 5.79c0 4.51-3.68 8.19-8.12 8.19Zm4.5-6.13c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.96-.15.16-.29.18-.53.06-.25-.12-1.05-.39-1.99-1.24-.74-.65-1.23-1.46-1.38-1.71-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.85.83-.85 2.03s.87 2.35 1 2.51c.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.08.15-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+            Quero resolver agora
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  <button class="hero-arrow prev" type="button" aria-label="Slide anterior">‹</button>
+  <button class="hero-arrow next" type="button" aria-label="Próximo slide">›</button>
+  <div class="hero-dots" id="heroDots" role="tablist"></div>
+</section>
+
+<!-- ============ QUEM SOMOS ============ -->
+<section id="quem-somos">
+  <div class="container about">
+    <div class="about-img-wrap">
+      <img class="cool-photo" loading="lazy" src="{{ url_for('static', filename='img/quem-somos.jpg') }}" onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/quem-somos.svg') }}'" alt="Técnico da Movimento Sem Toca em campo, uniformizado e com equipamento de proteção">
+      <div class="about-badge"><span class="num">2.400+</span><span>clientes atendidos na Grande SP</span></div>
+    </div>
+    <div class="about-text">
+      <p class="section-tag">Quem somos</p>
+      <h2 class="section-title">Paz para a sua casa. Cidades mais limpas.</h2>
+      <p class="lead">Nascemos no Brasil em 2026 com uma missão clara: devolver a paz para a sua casa e tornar as cidades mais limpas.</p>
+      <p class="body">A Movimento Sem Toca surgiu para combater infestações e reduzir drasticamente a quantidade de roedores indesejados em ambientes urbanos, utilizando inteligência e métodos seguros. Cada visita começa com diagnóstico, não com aplicação — entendemos a origem do problema antes de agir, porque resolver de verdade é diferente de só tratar o sintoma.</p>
+      <div class="stat-row">
+        <div class="stat-item"><div class="num">2.400+</div><div class="label">Clientes atendidos</div></div>
+        <div class="stat-item"><div class="num">15+</div><div class="label">Cidades na Grande SP</div></div>
+        <div class="stat-item"><div class="num">100%</div><div class="label">Produtos regulamentados</div></div>
+      </div>
+      <div class="mini-diffs">
+        <div class="mini-diff"><span class="dot"></span><div><b>Inteligência de dados</b>Diagnóstico antes da aplicação, sem soluções genéricas.</div></div>
+        <div class="mini-diff"><span class="dot"></span><div><b>Métodos seguros</b>Produtos e processos pensados para crianças e pets.</div></div>
+        <div class="mini-diff"><span class="dot"></span><div><b>Compromisso com a cidade</b>Cada atendimento contribui para uma São Paulo mais limpa.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TECNOLOGIA / VALORES / CERTIFICAÇÕES ============ -->
+<section class="tech" id="tecnologia">
+  <div class="container">
+    <div class="center" style="max-width:620px;">
+      <h2 class="section-title">Tecnologia e segurança em cada etapa</h2>
+      <p class="section-sub center">Seguimos os princípios do Manejo Integrado de Pragas (MIP) — a abordagem recomendada internacionalmente, que prioriza monitoramento e prevenção antes do controle químico.</p>
+    </div>
+
+    <div class="compliance-strip">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5l-8-3Z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>Operamos em conformidade com a <b>RDC nº 18/2000 da ANVISA</b>, que estabelece as normas gerais para empresas especializadas em controle de vetores e pragas urbanas no Brasil — da qualificação da equipe ao registro dos produtos utilizados.</span>
+    </div>
+
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5" fill="currentColor"/></svg></div>
+        <h3>Equipamentos de precisão</h3>
+        <img class="cool-photo" loading="lazy" src="{{ url_for('static', filename='img/tech-equipamentos.jpg') }}" onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/tech-equipamentos.svg') }}'" alt="Estação porta-isca inviolável instalada em área externa">
+        <p>Monitoramento e diagnóstico antes de qualquer aplicação:</p>
+        <ul>
+          <li>Estações porta-isca invioláveis, seguras para ambientes com crianças e pets</li>
+          <li>Armadilhas mecânicas e adesivas para monitoramento sem uso de veneno</li>
+          <li>Câmeras de inspeção endoscópicas para vistoria em forros, tubulações e locais de difícil acesso</li>
+        </ul>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C12 2 5 8 5 13a7 7 0 0 0 14 0c0-5-7-11-7-11Z"/></svg></div>
+        <h3>Produtos seguros</h3>
+        <img class="cool-photo" loading="lazy" src="{{ url_for('static', filename='img/tech-seguro.jpg') }}" onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/tech-seguro.svg') }}'" alt="Técnico com EPI aplicando produto de forma segura">
+        <p>Nenhum produto entra em uso sem passar por essa checagem:</p>
+        <ul>
+          <li>Registro junto ao Ministério da Saúde / ANVISA</li>
+          <li>Aplicação seguindo Procedimento Operacional Padrão (POP)</li>
+          <li>Formulações e dosagens adequadas para áreas residenciais</li>
+        </ul>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5l-8-3Z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Conformidade total</h3>
+        <img class="cool-photo" loading="lazy" src="{{ url_for('static', filename='img/tech-conformidade.jpg') }}" onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/tech-conformidade.svg') }}'" alt="Documentação e certificações da empresa organizadas">
+        <p>Documentação completa e transparente, disponível a qualquer momento:</p>
+        <ul>
+          <li>Responsável Técnico registrado no conselho de classe</li>
+          <li>Alvará Sanitário e Alvará de Funcionamento vigentes</li>
+          <li>Relatório de atendimento entregue a cada visita</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="badge-row">
+      <div class="badge-item">✔ ANVISA</div>
+      <div class="badge-item">✔ Responsabilidade Técnica</div>
+      <div class="badge-item">✔ Alvará Sanitário</div>
+      <div class="badge-item">✔ Alvará de Funcionamento</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLANOS ============ -->
+<section id="planos">
+  <div class="container">
+    <div class="center" style="max-width:600px;">
+      <h2 class="section-title">Escolha o plano ideal para você</h2>
+      <p class="section-sub center">Do atendimento pontual à proteção contínua durante todo o ano — ou monte um plano sob medida para o seu caso.</p>
+    </div>
+
+    <div class="plans-grid">
+      {% for p in planos %}
+      <div class="plan-card{% if p.destaque %} featured{% endif %}">
+        {% if p.destaque %}<span class="plan-badge">Mais escolhido</span>{% endif %}
+        <div class="plan-name">{{ p.nome }}</div>
+        <div class="plan-price">{{ p.preco_centavos|brl0 }}{% if p.recorrente %}<small>/mês</small>{% endif %}</div>
+        <p class="plan-desc">{{ p.descricao }}</p>
+        <ul class="plan-list">
+          {% for b in p.bullets %}
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>{{ b }}</li>
+          {% endfor %}
+        </ul>
+        {# Adicionar ao carrinho: POST com plano_id (como o /add do exemplo) #}
+        <form method="post" action="{{ url_for('add') }}" data-add data-cart="{{ url_for('ver_carrinho') }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="plano_id" value="{{ p.id }}">
+          <input type="hidden" name="next" value="{{ url_for('index', _anchor='planos') }}">
+          <button class="btn btn-wa btn-full" type="submit">Adicionar ao carrinho</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Plano Personalizado -->
+    <div style="max-width:900px; margin:28px auto 0;">
+      <div class="plan-card custom" style="flex-direction:row; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
+        <div>
+          <div class="plan-name">Sob medida</div>
+          <h3 style="font-size:20px; margin-bottom:6px;">Não sabe qual plano combina com você?</h3>
+          <p class="plan-desc" style="margin-bottom:0;">Responda 4 perguntas rápidas e a gente monta um plano personalizado para o seu imóvel.</p>
+        </div>
+        <button class="btn btn-navy" type="button" onclick="openModal('customModal')">Montar meu plano</button>
+      </div>
+    </div>
+
+    <p class="plans-note">Ao finalizar a compra, o pedido fica registrado e a nota fiscal do serviço é emitida e enviada para o e-mail informado após a confirmação do pagamento.</p>
+  </div>
+</section>
+
+<!-- ============ MODAL: PLANO PERSONALIZADO ============ -->
+<div class="modal-overlay" id="customModal">
+  <div class="modal-box">
+    <button class="modal-close" type="button" onclick="closeModal('customModal')" aria-label="Fechar">✕</button>
+    <h3>Monte seu plano personalizado</h3>
+    <p class="sub">Essas respostas vão direto para o especialista, já contextualizadas.</p>
+    <div class="field">
+      <label>Tipo de imóvel</label>
+      <select id="custType"><option>Casa</option><option>Apartamento</option><option>Comércio</option><option>Indústria</option></select>
+    </div>
+    <div class="field"><label>Tamanho aproximado (m²)</label><input type="number" id="custSize" placeholder="Ex: 120"></div>
+    <div class="field">
+      <label>Praga identificada</label>
+      <select id="custPest"><option>Baratas</option><option>Ratos / roedores</option><option>Cupins</option><option>Formigas</option><option>Ainda não sei — quero um diagnóstico</option></select>
+    </div>
+    <div class="field">
+      <label>Frequência desejada</label>
+      <select id="custFreq"><option>Pontual</option><option>Mensal</option><option>Trimestral</option><option>Semestral</option><option>Anual</option></select>
+    </div>
+    <button class="btn btn-wa btn-full" onclick="sendCustomPlan()">Enviar para o especialista</button>
+  </div>
+</div>
+
+<!-- ============ ONDE ATENDEMOS ============ -->
+<section class="where" id="onde-atendemos">
+  <div class="container">
+    <div class="where-grid">
+      <div id="realMap"></div>
+      <div>
+        <p class="section-tag">Onde atendemos</p>
+        <h2 class="section-title">Cobrimos toda a Região Metropolitana de São Paulo</h2>
+        <div class="city-list">
+          <div class="city-item main"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>São Paulo (Capital)</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Guarulhos</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Osasco</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>ABC Paulista</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Barueri</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>+33 municípios da RMSP</div>
+        </div>
+        <p class="city-note">Atendemos todos os 39 municípios da Região Metropolitana de São Paulo. Use o verificador de CEP ao lado para confirmar a sua região.</p>
+        <a class="btn btn-outline" href="{{ wa_link('Olá, quero verificar se vocês atendem minha região') }}" target="_blank" rel="noopener">Verificar minha região no WhatsApp</a>
+      </div>
+    </div>
+
+    <div class="cep-card">
+      <h3>Verifique se atendemos o seu endereço</h3>
+      <p class="sub">Digite seu CEP e a gente confirma na hora se a sua região está na nossa área de cobertura.</p>
+      <div class="cep-form">
+        <input type="text" id="cepInput" placeholder="00000-000" maxlength="9">
+        <button class="btn btn-navy" onclick="checkCep()">Verificar</button>
+      </div>
+      <div class="cep-result" id="cepResult"></div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script type="application/json" id="rmsp-data">{{ rmsp|tojson }}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+{% endblock %}

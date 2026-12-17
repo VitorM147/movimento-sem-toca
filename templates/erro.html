@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Movimento Sem Toca{% endblock %}
+{% block content %}
+<div class="page"><div class="container">
+  <div class="card empty">
+    <h2>{{ titulo }}</h2>
+    <p>{{ texto }}</p>
+    <a class="btn btn-navy" href="{{ url_for('index') }}">Voltar ao início</a>
+  </div>
+</div></div>
+{% endblock %}

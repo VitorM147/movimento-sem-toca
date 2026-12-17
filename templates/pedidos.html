@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Meus pedidos · Movimento Sem Toca{% endblock %}
+{% block content %}
+<div class="page"><div class="container" style="max-width:760px;">
+  <h1>Meus pedidos</h1>
+  <p class="lead-sm">Pedidos feitos neste navegador.</p>
+  {% if pedidos %}
+  <section class="card">
+    {% for p in pedidos %}
+    <a class="ord" href="{{ url_for('pedido', pedido_id=p['id']) }}">
+      <div class="ord-top"><span>{{ p["id"] }}</span><span>{{ p["total_centavos"]|brl }}</span></div>
+      <div class="ci-meta">{{ p["criado_em"]|dt }} · {{ p["resumo"] }}</div>
+      <span class="pill {% if p['status'] == 'aguardando_pagamento' %}wait{% endif %}">{{ "Aguardando pagamento" if p["status"] == "aguardando_pagamento" else "Pagamento aprovado (simulação)" }}</span>
+    </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <div class="card empty">
+    <h2>Nenhum pedido ainda</h2>
+    <p>Quando você finalizar uma compra, ela aparece aqui.</p>
+    <a class="btn btn-navy" href="{{ url_for('index', _anchor='planos') }}">Ver planos</a>
+  </div>
+  {% endif %}
+</div></div>
+{% endblock %}

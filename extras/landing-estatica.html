@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movimento Sem Toca — Controle de Pragas Inteligente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{
+    --navy:#0B2545;
+    --navy-light:#13315C;
+    --green:#0F9D58;
+    --wa:#25D366;
+    --wa-dark:#1EBE5A;
+    --white:#FFFFFF;
+    --gray-bg:#F4F6F8;
+    --gray-text:#5B6472;
+    --border:#E5E9EF;
+    --radius:16px;
+    --shadow: 0 8px 24px rgba(11,37,69,0.08);
+    --shadow-lg: 0 16px 40px rgba(11,37,69,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Inter',sans-serif;
+    color:var(--navy);
+    background:var(--white);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Poppins',sans-serif; color:var(--navy); line-height:1.2;}
+  img{display:block; max-width:100%;}
+  a{text-decoration:none; color:inherit;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  input,select{font-family:inherit;}
+  .container{max-width:1200px; margin:0 auto; padding:0 24px;}
+  .cool-photo{filter:saturate(1.05) hue-rotate(-4deg) brightness(1.02) contrast(1.03);}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:10px;
+    font-weight:600; font-size:15px; border-radius:999px;
+    padding:14px 28px; transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+    white-space:nowrap;
+  }
+  .btn-wa{ background:var(--wa); color:#fff; box-shadow:0 6px 16px rgba(37,211,102,.35); }
+  .btn-wa:hover{background:var(--wa-dark); transform:translateY(-2px);}
+  .btn-wa-lg{font-size:18px; padding:20px 40px; box-shadow:0 10px 28px rgba(37,211,102,.4);}
+  .btn-outline{ background:transparent; border:1.5px solid var(--navy); color:var(--navy); }
+  .btn-outline:hover{background:var(--navy); color:#fff;}
+  .btn-navy{ background:var(--navy); color:#fff; }
+  .btn-navy:hover{background:var(--navy-light); transform:translateY(-2px);}
+  .btn-full{width:100%; justify-content:center;}
+  .wa-icon{width:18px; height:18px; flex-shrink:0;}
+
+  /* ============ HEADER ============ */
+  header{ position:sticky; top:0; z-index:100; background:rgba(255,255,255,.92); backdrop-filter:blur(10px); border-bottom:1px solid transparent; transition:box-shadow .2s ease, border-color .2s ease; }
+  header.scrolled{box-shadow:0 2px 16px rgba(11,37,69,.08); border-color:var(--border);}
+  .header-inner{ height:80px; display:flex; align-items:center; justify-content:space-between; }
+  .logo{display:flex; align-items:center; gap:10px; font-family:'Poppins',sans-serif; font-weight:700; font-size:19px; color:var(--navy);}
+  nav.main-nav{display:flex; gap:36px;}
+  nav.main-nav a{font-size:15px; font-weight:500; color:var(--gray-text); transition:color .15s ease;}
+  nav.main-nav a:hover{color:var(--green);}
+  .menu-toggle{display:none; background:none; width:28px; height:22px; position:relative;}
+  .menu-toggle span{position:absolute; left:0; width:100%; height:2px; background:var(--navy); border-radius:2px; transition:.25s;}
+  .menu-toggle span:nth-child(1){top:0;} .menu-toggle span:nth-child(2){top:10px;} .menu-toggle span:nth-child(3){top:20px;}
+  @media(max-width:900px){
+    nav.main-nav{ position:fixed; top:64px; left:0; right:0; background:#fff; flex-direction:column; padding:24px; gap:20px; box-shadow:0 8px 20px rgba(0,0,0,.08); transform:translateY(-120%); transition:transform .25s ease; border-bottom:1px solid var(--border); }
+    nav.main-nav.open{transform:translateY(0);}
+    .menu-toggle{display:block;}
+    .header-inner{height:64px;}
+  }
+
+  /* ============ HERO / CAROUSEL ============ */
+  .hero{ position:relative; height:100vh; min-height:640px; overflow:hidden; color:#fff; }
+  .hero-slide{ position:absolute; inset:0; opacity:0; transition:opacity 1.1s ease; background-size:cover; background-position:center; }
+  .hero-slide.active{opacity:1;}
+  .hero-slide::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,37,69,.15) 0%, rgba(11,37,69,.74) 100%); }
+  .hero-content{ position:relative; z-index:2; height:100%; display:flex; align-items:center; max-width:1200px; margin:0 auto; padding:0 24px; }
+  .hero-text{max-width:640px;}
+  .hero-badge{ display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(255,255,255,.4); border-radius:999px; padding:8px 16px; font-size:13px; font-weight:500; margin-bottom:24px; background:rgba(255,255,255,.08); }
+  .hero h1{ font-size:clamp(28px, 4.2vw, 50px); font-weight:700; color:#fff; margin-bottom:18px; }
+  @keyframes rise{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  #heroTexts > *{animation:rise .6s ease both;}
+  #heroTexts > p{animation-delay:.15s;}
+  @media(prefers-reduced-motion:reduce){ #heroTexts > *{animation:none;} }
+  .hero p.lead{font-size:19px; color:rgba(255,255,255,.92); margin-bottom:0; max-width:500px;}
+  .hero-cta-wrap{margin-top:36px;}
+  .hero-dots{position:absolute; bottom:34px; left:50%; transform:translateX(-50%); display:flex; gap:10px; z-index:3;}
+  .hero-dots button{width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.4); transition:.2s;}
+  .hero-dots button.active{background:var(--green); width:24px; border-radius:5px;}
+  .hero-arrow{ position:absolute; top:50%; transform:translateY(-50%); z-index:3; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.35); color:#fff; display:flex; align-items:center; justify-content:center; opacity:0; transition:.2s; font-size:20px; }
+  .hero:hover .hero-arrow{opacity:1;}
+  .hero-arrow.prev{left:24px;} .hero-arrow.next{right:24px;}
+  @media(max-width:700px){ .hero-arrow{display:none;} .hero-content{align-items:flex-end; padding-bottom:110px;} }
+
+  section{padding:96px 0;}
+  @media(max-width:700px){ section{padding:56px 0;} }
+  .section-tag{color:var(--green); font-weight:600; font-size:14px; margin-bottom:12px;}
+  .section-title{font-size:clamp(26px,3.4vw,36px); margin-bottom:16px;}
+  .section-sub{color:var(--gray-text); font-size:16px; max-width:560px;}
+  .center{text-align:center; margin-left:auto; margin-right:auto;}
+
+  /* ============ QUEM SOMOS ============ */
+  .about{display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:center;}
+  @media(max-width:900px){ .about{grid-template-columns:1fr; gap:40px;} }
+  .about-img-wrap{position:relative;}
+  .about-img-wrap img{border-radius:24px; width:100%; height:460px; object-fit:cover;}
+  .about-badge{ position:absolute; bottom:-20px; left:24px; background:#fff; border-radius:14px; padding:16px 20px; box-shadow:var(--shadow-lg); display:flex; align-items:center; gap:12px; font-size:14px; font-weight:600; max-width:230px; }
+  .about-badge .num{font-size:22px; font-weight:700; color:var(--green); font-family:'Poppins',sans-serif;}
+  .about-text p.lead{font-size:18px; color:var(--gray-text); margin:16px 0 20px;}
+  .about-text p.body{font-size:15.5px; color:var(--gray-text); margin-bottom:28px;}
+  .stat-row{display:flex; gap:32px; margin-bottom:28px; flex-wrap:wrap;}
+  .stat-item .num{font-family:'Poppins',sans-serif; font-size:26px; font-weight:700; color:var(--navy);}
+  .stat-item .label{font-size:13px; color:var(--gray-text);}
+  .mini-diffs{display:flex; flex-direction:column; gap:14px;}
+  .mini-diff{display:flex; gap:12px; font-size:14.5px; color:var(--navy);}
+  .mini-diff b{display:block; margin-bottom:2px;}
+  .mini-diff span.dot{width:8px; height:8px; border-radius:50%; background:var(--green); margin-top:7px; flex-shrink:0;}
+
+  /* ============ TECH GRID ============ */
+  .tech{background:var(--gray-bg);}
+  .compliance-strip{
+    background:#fff; border-radius:14px; padding:20px 24px; margin-top:40px; box-shadow:var(--shadow);
+    display:flex; gap:14px; align-items:flex-start; font-size:14px; color:var(--gray-text);
+  }
+  .compliance-strip svg{flex-shrink:0; color:var(--green); margin-top:2px;}
+  .tech-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:28px; margin-top:40px;}
+  @media(max-width:900px){ .tech-grid{grid-template-columns:1fr;} }
+  .tech-card{background:#fff; border-radius:var(--radius); padding:32px; box-shadow:var(--shadow);}
+  .tech-icon{ width:52px; height:52px; border-radius:14px; background:rgba(15,157,88,.1); display:flex; align-items:center; justify-content:center; margin-bottom:20px; color:var(--green); }
+  .tech-card h3{font-size:20px; margin-bottom:10px;}
+  .tech-card img{border-radius:12px; height:150px; width:100%; object-fit:cover; margin:16px 0;}
+  .tech-card p{color:var(--gray-text); font-size:14.5px;}
+  .tech-card ul{margin-top:10px; padding-left:18px; color:var(--gray-text); font-size:13.5px;}
+  .tech-card ul li{margin-bottom:4px;}
+  .badge-row{ margin-top:56px; padding-top:40px; border-top:1px solid var(--border); display:flex; justify-content:center; gap:48px; flex-wrap:wrap; }
+  .badge-item{display:flex; align-items:center; gap:10px; color:var(--gray-text); font-weight:600; font-size:14px; filter:grayscale(1); opacity:.7; transition:.2s;}
+  .badge-item:hover{filter:none; opacity:1; color:var(--navy);}
+
+  /* ============ PLANOS ============ */
+  .plans-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:20px; margin-top:56px; align-items:stretch; }
+  @media(max-width:1100px){ .plans-grid{grid-template-columns:repeat(3,1fr);} }
+  @media(max-width:700px){ .plans-grid{grid-template-columns:1fr; max-width:340px; margin-left:auto; margin-right:auto;} }
+  .plan-card{ border:1px solid var(--border); border-radius:var(--radius); padding:28px 22px; display:flex; flex-direction:column; box-shadow:var(--shadow); position:relative; background:#fff; transition:transform .2s ease; }
+  .plan-card.featured{border:2px solid var(--green); transform:scale(1.04); box-shadow:var(--shadow-lg);}
+  @media(max-width:1100px){ .plan-card.featured{transform:none;} }
+  .plan-card.custom{border:2px dashed var(--navy); background:var(--gray-bg);}
+  .plan-badge{ position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:var(--green); color:#fff; font-size:12px; font-weight:600; padding:6px 14px; border-radius:999px; white-space:nowrap; }
+  .plan-name{font-size:13px; color:var(--gray-text); font-weight:600; margin-bottom:8px;}
+  .plan-price{font-family:'Poppins',sans-serif; font-size:28px; font-weight:700; color:var(--navy);}
+  .plan-price small{font-size:13px; font-weight:500; color:var(--gray-text);}
+  .plan-desc{font-size:13px; color:var(--gray-text); margin:8px 0 20px;}
+  .plan-list{list-style:none; margin-bottom:24px; flex-grow:1;}
+  .plan-list li{display:flex; gap:8px; align-items:flex-start; font-size:13.5px; margin-bottom:10px; color:var(--navy);}
+  .plan-list li svg{flex-shrink:0; margin-top:2px; color:var(--green);}
+  .plans-note{ margin-top:32px; text-align:center; font-size:13.5px; color:var(--gray-text); max-width:600px; margin-left:auto; margin-right:auto; }
+
+  /* ============ MODALS ============ */
+  .modal-overlay{ position:fixed; inset:0; background:rgba(11,37,69,.55); z-index:300; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-overlay.open{display:flex;}
+  .modal-box{ background:#fff; border-radius:20px; max-width:440px; width:100%; padding:32px; box-shadow:var(--shadow-lg); max-height:90vh; overflow-y:auto; position:relative; }
+  .modal-close{ position:absolute; top:16px; right:16px; width:32px; height:32px; border-radius:50%; background:var(--gray-bg); display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--navy); }
+  .modal-box h3{font-size:20px; margin-bottom:6px;}
+  .modal-box p.sub{font-size:13.5px; color:var(--gray-text); margin-bottom:20px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--navy); margin-bottom:6px;}
+  .field input, .field select{ width:100%; padding:11px 14px; border:1px solid var(--border); border-radius:10px; font-size:14px; color:var(--navy); background:#fff; }
+  .field input:focus, .field select:focus{outline:2px solid var(--green); outline-offset:1px;}
+  .hidden{display:none;}
+
+  /* ============ CARRINHO (drawer) ============ */
+  .cart-btn{position:relative; width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--navy); transition:background .15s;}
+  .cart-btn:hover{background:var(--gray-bg);}
+  .cart-badge{position:absolute; top:1px; right:-1px; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:var(--green); color:#fff; font-size:11.5px; font-weight:700; display:none; align-items:center; justify-content:center; border:2px solid #fff;}
+  .cart-badge.show{display:flex;}
+  .drawer-overlay{position:fixed; inset:0; background:rgba(11,37,69,.5); z-index:400; opacity:0; pointer-events:none; transition:opacity .25s;}
+  .drawer-overlay.open{opacity:1; pointer-events:auto;}
+  .drawer{position:fixed; top:0; right:0; bottom:0; width:min(440px,100%); background:#fff; z-index:410; transform:translateX(100%); transition:transform .28s ease; display:flex; flex-direction:column; box-shadow:-12px 0 40px rgba(11,37,69,.18);}
+  .drawer.open{transform:none;}
+  .drawer-head{display:flex; align-items:center; justify-content:space-between; padding:20px 24px 8px;}
+  .drawer-head h3{font-size:20px;}
+  .icon-close{width:34px; height:34px; border-radius:50%; font-size:18px; color:var(--gray-text);}
+  .icon-close:hover{background:var(--gray-bg);}
+  .drawer-tabs{display:flex; gap:20px; padding:0 24px; border-bottom:1px solid var(--border);}
+  .drawer-tabs button{padding:10px 0; font-size:14px; font-weight:600; color:var(--gray-text); border-bottom:2px solid transparent;}
+  .drawer-tabs button.active{color:var(--navy); border-color:var(--green);}
+  .drawer-body{flex:1; overflow-y:auto; padding:8px 24px;}
+  .drawer-foot{padding:18px 24px 24px; border-top:1px solid var(--border);}
+  .drawer-foot:empty{display:none;}
+  .sub-row{display:flex; justify-content:space-between; align-items:baseline; font-size:15px; margin-bottom:6px;}
+  .sub-row strong{font-family:'Poppins',sans-serif; font-size:20px;}
+  .foot-note{font-size:12.5px; color:var(--gray-text); margin-bottom:14px;}
+  .ci{display:grid; grid-template-columns:1fr auto; gap:6px 14px; padding:18px 0; border-bottom:1px solid var(--border);}
+  .ci-name{font-weight:600; font-size:15px;}
+  .ci-meta{font-size:12.5px; color:var(--gray-text); line-height:1.45;}
+  .ci-price{font-family:'Poppins',sans-serif; font-weight:700; text-align:right; white-space:nowrap;}
+  .ci-price small{display:block; font-family:'Inter',sans-serif; font-weight:400; font-size:11.5px; color:var(--gray-text);}
+  .ci-actions{grid-column:1 / -1; display:flex; align-items:center; gap:16px; margin-top:6px;}
+  .qty{display:inline-flex; align-items:center; border:1px solid var(--border); border-radius:999px;}
+  .qty button{width:34px; height:34px; font-size:17px; color:var(--navy);}
+  .qty button:hover{background:var(--gray-bg); border-radius:50%;}
+  .qty span{min-width:28px; text-align:center; font-size:14px; font-weight:600;}
+  .link-btn{font-size:13px; color:var(--green); font-weight:600;}
+  .link-btn:hover{text-decoration:underline;}
+  .empty{text-align:center; padding:56px 12px; color:var(--gray-text);}
+  .empty svg{color:var(--border); margin-bottom:14px;}
+  .empty h4{color:var(--navy); font-size:17px; margin-bottom:6px;}
+  .empty p{font-size:14px; margin-bottom:20px;}
+  .ord{padding:16px 0; border-bottom:1px solid var(--border); font-size:14px;}
+  .ord-top{display:flex; justify-content:space-between; font-weight:600; margin-bottom:4px;}
+  .ord-meta{font-size:12.5px; color:var(--gray-text);}
+  .pill{display:inline-block; font-size:11.5px; font-weight:600; padding:3px 10px; border-radius:999px; background:rgba(15,157,88,.1); color:#0b7a43; margin-top:6px;}
+  .pill.wait{background:#FFF4DD; color:#8a5a00;}
+
+  /* ============ CHECKOUT ============ */
+  .co{position:fixed; inset:0; background:var(--gray-bg); z-index:500; overflow-y:auto; display:none;}
+  .co.open{display:block;}
+  .co-top{background:#fff; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5;}
+  .co-top-inner{height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .co-secure{font-size:13px; color:var(--gray-text); display:flex; align-items:center; gap:6px;}
+  .co-title{font-size:26px; margin:32px 0 0;}
+  .co-grid{display:grid; grid-template-columns:1fr 380px; gap:28px; padding:20px 0 72px; align-items:start;}
+  @media(max-width:900px){ .co-grid{grid-template-columns:1fr;} .co-secure{display:none;} }
+  .co-card{background:#fff; border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); margin-bottom:20px;}
+  .co-card h3{font-size:17px; margin-bottom:4px;}
+  .co-card .sub{font-size:13px; color:var(--gray-text); margin-bottom:18px;}
+  .fgrid{display:grid; grid-template-columns:repeat(6,1fr); gap:14px;}
+  .f{grid-column:span 6;}
+  .f.s2{grid-column:span 2;} .f.s3{grid-column:span 3;} .f.s4{grid-column:span 4;}
+  @media(max-width:600px){ .f.s2,.f.s3,.f.s4{grid-column:span 6;} .f.half{grid-column:span 3;} }
+  .f label{display:block; font-size:12.5px; font-weight:600; margin-bottom:6px;}
+  .f input,.f select{width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); font-size:14px; outline:none; background:#fff; color:var(--navy);}
+  .f input:focus,.f select:focus{border-color:var(--green); box-shadow:0 0 0 3px rgba(15,157,88,.12);}
+  .f.err input,.f.err select{border-color:#d64545;}
+  .err-msg{display:none; font-size:12px; color:#c0392b; margin-top:5px;}
+  .f.err .err-msg{display:block;}
+  .opt{font-weight:400; color:var(--gray-text);}
+  .cep-status{display:none; font-size:12.5px; margin-top:6px; padding:8px 12px; border-radius:8px;}
+  .cep-status.show{display:block; background:var(--gray-bg); color:var(--gray-text);}
+  .cep-status.ok{background:rgba(15,157,88,.1); color:#0b7a43;}
+  .cep-status.bad{background:rgba(214,69,69,.08); color:#c0392b;}
+  .pay-opts{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;}
+  .pay-opt{border:1.5px solid var(--border); border-radius:12px; padding:14px; cursor:pointer; font-size:14px; font-weight:600; display:flex; align-items:center; gap:10px;}
+  .pay-opt input{accent-color:var(--green);}
+  .pay-opt.sel{border-color:var(--green); background:rgba(15,157,88,.05);}
+  .brand-tag{font-size:12px; font-weight:600; color:var(--green); margin-top:5px; min-height:16px;}
+  .lock-note{font-size:12px; color:var(--gray-text); margin-top:12px; line-height:1.5;}
+  .co-summary{position:sticky; top:84px;}
+  @media(max-width:900px){ .co-summary{position:static;} }
+  .sum-row{display:flex; justify-content:space-between; gap:12px; font-size:14px; margin-bottom:10px;}
+  .sum-total{display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--border); padding-top:14px; margin:14px 0 18px; font-weight:600;}
+  .sum-total strong{font-family:'Poppins',sans-serif; font-size:22px;}
+  .co-summary .btn{width:100%; justify-content:center;}
+  .co-summary .btn[disabled]{opacity:.65; cursor:wait; transform:none;}
+  .done{max-width:620px; margin:48px auto 72px; background:#fff; border-radius:20px; padding:36px; box-shadow:var(--shadow-lg);}
+  .done-ico{width:56px; height:56px; border-radius:50%; background:rgba(15,157,88,.12); color:var(--green); display:flex; align-items:center; justify-content:center; margin-bottom:16px;}
+  .done h2{font-size:24px; margin-bottom:6px;}
+  .done .nf{margin-top:22px; border:1.5px dashed var(--green); border-radius:14px; padding:18px; background:rgba(15,157,88,.05);}
+  .done .nf h4{font-size:14px; color:var(--green); margin-bottom:10px;}
+  .nf-row{display:flex; justify-content:space-between; gap:16px; font-size:13px; margin-bottom:6px;}
+  .nf-row span:first-child{color:var(--gray-text);}
+  .nf-row span:last-child{text-align:right;}
+  .nf-disclaimer{font-size:11.5px; color:var(--gray-text); margin-top:12px; line-height:1.5;}
+  .done-actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:22px;}
+  .toast{position:fixed; left:50%; top:20px; transform:translate(-50%,-20px); background:var(--navy); color:#fff; padding:12px 20px; border-radius:999px; font-size:14px; z-index:700; opacity:0; pointer-events:none; transition:.25s; max-width:90vw; text-align:center;}
+  .toast.show{opacity:1; transform:translate(-50%,0);}
+
+  @media(max-width:600px){
+    .header-actions{gap:8px !important;}
+    .header-actions .wa-text{display:none;}
+    .header-actions .btn-wa{padding:12px; }
+    .logo{font-size:15px; white-space:nowrap;}
+    .logo svg{width:28px; height:28px;}
+  }
+  .plan-card .btn{white-space:normal; text-align:center; justify-content:center; padding:12px 10px; font-size:13.5px;}
+
+  /* ============ ONDE ATENDEMOS ============ */
+  .where{background:var(--gray-bg);}
+  .where-grid{display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:start; margin-bottom:48px;}
+  @media(max-width:900px){ .where-grid{grid-template-columns:1fr;} }
+  #realMap{ border-radius:24px; height:440px; width:100%; box-shadow:var(--shadow); z-index:1; }
+  .city-list{display:grid; grid-template-columns:1fr 1fr; gap:12px 32px; margin:28px 0 24px;}
+  .city-item{display:flex; align-items:center; gap:10px; font-size:15px; color:var(--navy);}
+  .city-item.main{font-weight:700;}
+  .city-item svg{color:var(--green); flex-shrink:0;}
+  .city-note{font-size:14px; color:var(--gray-text); margin-bottom:16px;}
+
+  .cep-card{ background:#fff; border-radius:20px; padding:32px; box-shadow:var(--shadow); max-width:640px; margin:0 auto; }
+  .cep-card h3{font-size:20px; margin-bottom:6px;}
+  .cep-card p.sub{color:var(--gray-text); font-size:14.5px; margin-bottom:22px;}
+  .cep-form{display:flex; gap:12px; flex-wrap:wrap;}
+  .cep-form input{flex:1; min-width:180px; padding:14px 16px; border:1px solid var(--border); border-radius:12px; font-size:15px;}
+  .cep-form input:focus{outline:2px solid var(--green); outline-offset:1px;}
+  .cep-result{ margin-top:20px; border-radius:14px; padding:18px 20px; font-size:14.5px; display:none; }
+  .cep-result.show{display:flex; align-items:flex-start; gap:12px;}
+  .cep-result.ok{background:rgba(15,157,88,.08); color:#0B5E33; border:1px solid rgba(15,157,88,.25);}
+  .cep-result.no{background:rgba(230,86,86,.08); color:#8C2E2E; border:1px solid rgba(230,86,86,.25);}
+  .cep-result.err{background:rgba(91,100,114,.08); color:var(--gray-text); border:1px solid var(--border);}
+
+  /* ============ FOOTER ============ */
+  footer{background:var(--navy); color:rgba(255,255,255,.75); padding:64px 0 28px;}
+  .footer-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr 1.2fr; gap:40px; margin-bottom:48px;}
+  @media(max-width:900px){ .footer-grid{grid-template-columns:1fr 1fr; row-gap:36px;} }
+  @media(max-width:520px){ .footer-grid{grid-template-columns:1fr;} }
+  .footer-logo{display:flex; align-items:center; gap:10px; color:#fff; font-family:'Poppins',sans-serif; font-weight:700; font-size:18px; margin-bottom:14px;}
+  .footer-col h4{color:#fff; font-size:14px; margin-bottom:16px; font-weight:600;}
+  .footer-col a, .footer-col p{display:block; font-size:14px; margin-bottom:10px; color:rgba(255,255,255,.7);}
+  .footer-col a:hover{color:#fff;}
+  .social-row{display:flex; gap:12px; margin-top:16px;}
+  .social-row a{ width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; }
+  .social-row a:hover{background:rgba(255,255,255,.1);}
+  .footer-bottom{ border-top:1px solid rgba(255,255,255,.12); padding-top:24px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:13px; color:rgba(255,255,255,.55); }
+  .secure-badge{display:flex; align-items:center; gap:6px;}
+
+  .float-wa{ position:fixed; bottom:24px; right:24px; z-index:200; width:60px; height:60px; border-radius:50%; background:var(--wa); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(37,211,102,.5); transition:transform .2s ease; }
+  .float-wa:hover{transform:scale(1.08);}
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header id="siteHeader">
+  <div class="container header-inner">
+    <a href="#" class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <path d="M17 2L29 7V16C29 24 24 29.5 17 32C10 29.5 5 24 5 16V7L17 2Z" fill="#0B2545"/>
+        <path d="M11 17L15 21L23 12" stroke="#0F9D58" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Movimento Sem Toca
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="#quem-somos" onclick="closeNav()">Quem Somos</a>
+      <a href="#tecnologia" onclick="closeNav()">Tecnologia</a>
+      <a href="#planos" onclick="closeNav()">Planos</a>
+      <a href="#onde-atendemos" onclick="closeNav()">Onde Atendemos</a>
+    </nav>
+    <div class="header-actions" style="display:flex; align-items:center; gap:16px;">
+      <a class="btn btn-wa" href="https://wa.me/5511999999999?text=Ol%C3%A1%2C%20gostaria%20de%20falar%20com%20um%20especialista" target="_blank">
+        <svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.29-1.39a9.9 9.9 0 0 0 4.7 1.2h.01c5.46 0 9.91-4.45 9.91-9.9C21.96 6.45 17.5 2 12.04 2Zm0 18.02h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.14.82.84-3.06-.2-.31a8.15 8.15 0 0 1-1.25-4.32c0-4.51 3.68-8.19 8.2-8.19 2.2 0 4.26.86 5.82 2.42a8.15 8.15 0 0 1 2.41 5.79c0 4.51-3.68 8.19-8.12 8.19Zm4.5-6.13c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.96-.15.16-.29.18-.53.06-.25-.12-1.05-.39-1.99-1.24-.74-.65-1.23-1.46-1.38-1.71-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.85.83-.85 2.03s.87 2.35 1 2.51c.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.08.15-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+        <span class="wa-text">Falar com Especialista</span>
+      </a>
+      <button class="cart-btn" onclick="openCart()" aria-label="Abrir carrinho"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 2-1.5L21 7H6"/></svg><span class="cart-badge" id="cartBadge" aria-live="polite">0</span></button>
+      <button class="menu-toggle" id="menuToggle" onclick="toggleNav()" aria-label="Abrir menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO / CARROSSEL (6 frases de impacto) ============ -->
+<section class="hero" id="hero">
+  <div id="heroSlides"></div>
+  <div class="hero-content">
+    <div class="hero-text" id="heroTextWrap">
+      <span class="hero-badge">🛡️ Controle de pragas inteligente e seguro</span>
+      <div id="heroTexts"></div>
+      <div class="hero-cta-wrap">
+        <a class="btn btn-wa btn-wa-lg" href="https://wa.me/5511999999999?text=Ol%C3%A1%2C%20quero%20resolver%20o%20problema%20de%20pragas%20na%20minha%20casa" target="_blank">
+          <svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.29-1.39a9.9 9.9 0 0 0 4.7 1.2h.01c5.46 0 9.91-4.45 9.91-9.9C21.96 6.45 17.5 2 12.04 2Zm0 18.02h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.14.82.84-3.06-.2-.31a8.15 8.15 0 0 1-1.25-4.32c0-4.51 3.68-8.19 8.2-8.19 2.2 0 4.26.86 5.82 2.42a8.15 8.15 0 0 1 2.41 5.79c0 4.51-3.68 8.19-8.12 8.19Z"/></svg>
+          Quero resolver agora
+        </a>
+      </div>
+    </div>
+  </div>
+  <button class="hero-arrow prev" onclick="moveSlide(-1)" aria-label="Anterior">‹</button>
+  <button class="hero-arrow next" onclick="moveSlide(1)" aria-label="Próximo">›</button>
+  <div class="hero-dots" id="heroDots"></div>
+</section>
+
+<!-- ============ QUEM SOMOS ============ -->
+<section id="quem-somos">
+  <div class="container about">
+    <div class="about-img-wrap">
+      <img class="cool-photo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDEwMDAiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjEwMDAiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIHNsaWNlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNlOGY1ZWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjZmUzZjUiLz48L2xpbmVhckdyYWRpZW50PjxwYXR0ZXJuIGlkPSJwIiB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxwYXRoIGQ9Ik00OCAwSDBWNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBCMjU0NSIgc3Ryb2tlLW9wYWNpdHk9Ii4wNSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTAwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjEwMDAiIGZpbGw9InVybCgjcCkiLz48Y2lyY2xlIGN4PSI5MDAiIGN5PSIyMjAiIHI9IjExMCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNyIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9Ijc4MCIgcj0iMjYwIiBmaWxsPSIjMEY5RDU4IiBmaWxsLW9wYWNpdHk9Ii4xIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDU2MCkiPjxwYXRoIGQ9Ik0tMzAwIDBMMCAtMjYwTDMwMCAwVjMwMEgtMzAwWiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMEIyNTQ1IiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cmVjdCB4PSItNjAiIHk9IjkwIiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjIxMCIgcng9IjgiIGZpbGw9IiMwQjI1NDUiLz48cmVjdCB4PSItMjIwIiB5PSI2MCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIHJ4PSI4IiBmaWxsPSIjY2ZlM2Y1IiBzdHJva2U9IiMwQjI1NDUiIHN0cm9rZS13aWR0aD0iNiIvPjxyZWN0IHg9IjEyMCIgeT0iNjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiByeD0iOCIgZmlsbD0iI2NmZTNmNSIgc3Ryb2tlPSIjMEIyNTQ1IiBzdHJva2Utd2lkdGg9IjYiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDMzMCkgc2NhbGUoMS45KSIgb3BhY2l0eT0iMSI+PHBhdGggZD0iTTAgLTYwTDUyIC0zOFY2QzUyIDQyIDMwIDY0IDAgNzhDLTMwIDY0IC01MiA0MiAtNTIgNlYtMzhaIiBmaWxsPSIjMEIyNTQ1IiBzdHJva2U9IiMwRjlENTgiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik0tMjIgNkwtNiAyMkwyNCAtMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBGOUQ1OCIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PHJlY3QgeD0iMCIgeT0iODYwIiB3aWR0aD0iMTIwMCIgaGVpZ2h0PSIxNDAiIGZpbGw9IiMwQjI1NDUiIGZpbGwtb3BhY2l0eT0iLjA4Ii8+PC9zdmc+" alt="Técnico da Movimento Sem Toca em campo, uniformizado e com equipamento de proteção">
+      <div class="about-badge"><span class="num">2.400+</span><span>clientes atendidos na Grande SP</span></div>
+    </div>
+    <div class="about-text">
+      <p class="section-tag">Quem somos</p>
+      <h2 class="section-title">Paz para a sua casa. Cidades mais limpas.</h2>
+      <p class="lead">Nascemos no Brasil em 2026 com uma missão clara: devolver a paz para a sua casa e tornar as cidades mais limpas.</p>
+      <p class="body">A Movimento Sem Toca surgiu para combater infestações e reduzir drasticamente a quantidade de roedores indesejados em ambientes urbanos, utilizando inteligência e métodos seguros. Cada visita começa com diagnóstico, não com aplicação — entendemos a origem do problema antes de agir, porque resolver de verdade é diferente de só tratar o sintoma.</p>
+      <div class="stat-row">
+        <div class="stat-item"><div class="num">2.400+</div><div class="label">Clientes atendidos</div></div>
+        <div class="stat-item"><div class="num">15+</div><div class="label">Cidades na Grande SP</div></div>
+        <div class="stat-item"><div class="num">100%</div><div class="label">Produtos regulamentados</div></div>
+      </div>
+      <div class="mini-diffs">
+        <div class="mini-diff"><span class="dot"></span><div><b>Inteligência de dados</b>Diagnóstico antes da aplicação, sem soluções genéricas.</div></div>
+        <div class="mini-diff"><span class="dot"></span><div><b>Métodos seguros</b>Produtos e processos pensados para crianças e pets.</div></div>
+        <div class="mini-diff"><span class="dot"></span><div><b>Compromisso com a cidade</b>Cada atendimento contribui para uma São Paulo mais limpa.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TECNOLOGIA / VALORES / CERTIFICAÇÕES ============ -->
+<section class="tech" id="tecnologia">
+  <div class="container">
+    <div class="center" style="max-width:620px;">
+      <h2 class="section-title">Tecnologia e segurança em cada etapa</h2>
+      <p class="section-sub center">Seguimos os princípios do Manejo Integrado de Pragas (MIP) — a abordagem recomendada internacionalmente, que prioriza monitoramento e prevenção antes do controle químico.</p>
+    </div>
+
+    <div class="compliance-strip">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5l-8-3Z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>Operamos em conformidade com a <b>RDC nº 18/2000 da ANVISA</b>, que estabelece as normas gerais para empresas especializadas em controle de vetores e pragas urbanas no Brasil — da qualificação da equipe ao registro dos produtos utilizados.</span>
+    </div>
+
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5" fill="currentColor"/></svg></div>
+        <h3>Equipamentos de precisão</h3>
+        <img class="cool-photo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNTAwIiB3aWR0aD0iODAwIiBoZWlnaHQ9IjUwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBCMjU0NSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzEzNDA3NCIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdHRlcm4gaWQ9InAiIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTQ4IDBIMFY0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjA1Ii8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjUwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNTAwIiBmaWxsPSJ1cmwoI3ApIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAwIDI3MCkiPjxyZWN0IHg9Ii0xNTAiIHk9Ii02MCIgd2lkdGg9IjMwMCIgaGVpZ2h0PSIxMzAiIHJ4PSIyMCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuOTUiLz48cmVjdCB4PSItMTUwIiB5PSItNjAiIHdpZHRoPSIzMDAiIGhlaWdodD0iMzQiIHJ4PSIxNyIgZmlsbD0iIzBGOUQ1OCIvPjxyZWN0IHg9Ii0xMTAiIHk9IjAiIHdpZHRoPSI2MCIgaGVpZ2h0PSIyMiIgcng9IjExIiBmaWxsPSIjMEIyNTQ1Ii8+PGNpcmNsZSBjeD0iOTAiIGN5PSIxNCIgcj0iMTIiIGZpbGw9IiMwQjI1NDUiLz48cGF0aCBkPSJNLTE3MCAxMTBIMTcwIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuNSIgc3Ryb2tlLXdpZHRoPSI2Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYyMCAxNTApIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PGNpcmNsZSBjeD0iMCIgY3k9IjAiIHI9IjQ2Ii8+PHBhdGggZD0iTTM0IDM0TDc4IDc4Ii8+PC9nPjwvc3ZnPg==" alt="Estação porta-isca inviolável instalada em área externa">
+        <p>Monitoramento e diagnóstico antes de qualquer aplicação:</p>
+        <ul>
+          <li>Estações porta-isca invioláveis, seguras para ambientes com crianças e pets</li>
+          <li>Armadilhas mecânicas e adesivas para monitoramento sem uso de veneno</li>
+          <li>Câmeras de inspeção endoscópicas para vistoria em forros, tubulações e locais de difícil acesso</li>
+        </ul>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C12 2 5 8 5 13a7 7 0 0 0 14 0c0-5-7-11-7-11Z"/></svg></div>
+        <h3>Produtos seguros</h3>
+        <img class="cool-photo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNTAwIiB3aWR0aD0iODAwIiBoZWlnaHQ9IjUwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBkM2IyZSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBCMjU0NSIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdHRlcm4gaWQ9InAiIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTQ4IDBIMFY0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjA1Ii8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjUwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNTAwIiBmaWxsPSJ1cmwoI3ApIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAwIDI1MCkgc2NhbGUoMi4xKSIgb3BhY2l0eT0iMSI+PHBhdGggZD0iTTAgLTYwTDUyIC0zOFY2QzUyIDQyIDMwIDY0IDAgNzhDLTMwIDY0IC01MiA0MiAtNTIgNlYtMzhaIiBmaWxsPSIjMEIyNTQ1IiBzdHJva2U9IiMwRjlENTgiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik0tMjIgNkwtNiAyMkwyNCAtMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBGOUQ1OCIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PHBhdGggZD0iTTYxMCAxMjBDNjEwIDEyMCA1NjAgMTcwIDU2MCAyMDVhNTAgNTAgMCAwIDAgMTAwIDBDNjYwIDE3MCA2MTAgMTIwIDYxMCAxMjBaIiBmaWxsPSIjMEY5RDU4IiBmaWxsLW9wYWNpdHk9Ii44NSIvPjwvc3ZnPg==" alt="Técnico com EPI aplicando produto de forma segura">
+        <p>Nenhum produto entra em uso sem passar por essa checagem:</p>
+        <ul>
+          <li>Registro junto ao Ministério da Saúde / ANVISA</li>
+          <li>Aplicação seguindo Procedimento Operacional Padrão (POP)</li>
+          <li>Formulações e dosagens adequadas para áreas residenciais</li>
+        </ul>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5l-8-3Z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Conformidade total</h3>
+        <img class="cool-photo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNTAwIiB3aWR0aD0iODAwIiBoZWlnaHQ9IjUwMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgc2xpY2UiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzEzMzE1YyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBkNGQzYSIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdHRlcm4gaWQ9InAiIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTQ4IDBIMFY0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjA1Ii8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjUwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNTAwIiBmaWxsPSJ1cmwoI3ApIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAwIDI1MCkiPjxyZWN0IHg9Ii0xMjAiIHk9Ii0xNTAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMzAwIiByeD0iMTYiIGZpbGw9IiNmZmYiLz48ZyBzdHJva2U9IiMwQjI1NDUiIHN0cm9rZS1vcGFjaXR5PSIuMjUiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTS04MCAtMTAwSDgwTS04MCAtNjBIODBNLTgwIC0yMEgyMCIvPjwvZz48Y2lyY2xlIGN4PSI3MCIgY3k9IjcwIiByPSI0NiIgZmlsbD0iIzBGOUQ1OCIvPjxwYXRoIGQ9Ik01MCA3MEw2NSA4Nkw5NCA1MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L3N2Zz4=" alt="Documentação e certificações da empresa organizadas">
+        <p>Documentação completa e transparente, disponível a qualquer momento:</p>
+        <ul>
+          <li>Responsável Técnico registrado no conselho de classe</li>
+          <li>Alvará Sanitário e Alvará de Funcionamento vigentes</li>
+          <li>Relatório de atendimento entregue a cada visita</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="badge-row">
+      <div class="badge-item">✔ ANVISA</div>
+      <div class="badge-item">✔ Responsabilidade Técnica</div>
+      <div class="badge-item">✔ Alvará Sanitário</div>
+      <div class="badge-item">✔ Alvará de Funcionamento</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLANOS ============ -->
+<section id="planos">
+  <div class="container">
+    <div class="center" style="max-width:600px;">
+      <h2 class="section-title">Escolha o plano ideal para você</h2>
+      <p class="section-sub center">Do atendimento pontual à proteção contínua durante todo o ano — ou monte um plano sob medida para o seu caso.</p>
+    </div>
+
+    <div class="plans-grid">
+      <div class="plan-card">
+        <div class="plan-name">Atendimento Único</div>
+        <div class="plan-price">R$ 249</div>
+        <p class="plan-desc">Ideal para resolver um problema pontual.</p>
+        <ul class="plan-list">
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>1 visita técnica</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Diagnóstico completo</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Aplicação segura</li>
+        </ul>
+        <button class="btn btn-wa btn-full" onclick="addToCart('unico')">Adicionar ao carrinho</button>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-name">Mensal</div>
+        <div class="plan-price">R$ 129<small>/mês</small></div>
+        <p class="plan-desc">Monitoramento contínuo do ambiente.</p>
+        <ul class="plan-list">
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Visitas mensais</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Revisão de iscas</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Relatório do atendimento</li>
+        </ul>
+        <button class="btn btn-wa btn-full" onclick="addToCart('mensal')">Adicionar ao carrinho</button>
+      </div>
+
+      <div class="plan-card featured">
+        <span class="plan-badge">Mais escolhido</span>
+        <div class="plan-name">Trimestral</div>
+        <div class="plan-price">R$ 99<small>/mês</small></div>
+        <p class="plan-desc">O melhor equilíbrio entre custo e proteção.</p>
+        <ul class="plan-list">
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Visitas trimestrais</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Garantia estendida</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Suporte prioritário</li>
+        </ul>
+        <button class="btn btn-wa btn-full" onclick="addToCart('trimestral')">Adicionar ao carrinho</button>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-name">Semestral</div>
+        <div class="plan-price">R$ 84<small>/mês</small></div>
+        <p class="plan-desc">Economia e tranquilidade no médio prazo.</p>
+        <ul class="plan-list">
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Visitas semestrais</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Prioridade de atendimento</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Relatórios periódicos</li>
+        </ul>
+        <button class="btn btn-wa btn-full" onclick="addToCart('semestral')">Adicionar ao carrinho</button>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-name">Anual</div>
+        <div class="plan-price">R$ 69<small>/mês</small></div>
+        <p class="plan-desc">Proteção completa o ano todo.</p>
+        <ul class="plan-list">
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Visitas programadas</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Suporte prioritário</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>Desconto no valor total</li>
+        </ul>
+        <button class="btn btn-wa btn-full" onclick="addToCart('anual')">Adicionar ao carrinho</button>
+      </div>
+    </div>
+
+    <!-- Plano Personalizado -->
+    <div style="max-width:900px; margin:28px auto 0;">
+      <div class="plan-card custom" style="flex-direction:row; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
+        <div>
+          <div class="plan-name">Sob medida</div>
+          <h3 style="font-size:20px; margin-bottom:6px;">Não sabe qual plano combina com você?</h3>
+          <p class="plan-desc" style="margin-bottom:0;">Responda 4 perguntas rápidas e a gente monta um plano personalizado para o seu imóvel.</p>
+        </div>
+        <button class="btn btn-navy" onclick="openCustomPlan()">Montar meu plano</button>
+      </div>
+    </div>
+
+    <p class="plans-note">Ao confirmar a assinatura, seu pedido é registrado e a nota fiscal do serviço é emitida e enviada para o e-mail informado após a confirmação do pagamento.</p>
+  </div>
+</section>
+
+<!-- ============ CARRINHO (drawer) ============ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeCart()"></div>
+<aside class="drawer" id="cartDrawer" aria-hidden="true" aria-label="Carrinho de compras">
+  <div class="drawer-head">
+    <h3>Seu carrinho</h3>
+    <button class="icon-close" onclick="closeCart()" aria-label="Fechar carrinho">✕</button>
+  </div>
+  <div class="drawer-tabs">
+    <button id="tabCart" class="active" onclick="switchTab('cart')">Carrinho</button>
+    <button id="tabOrders" onclick="switchTab('orders')">Meus pedidos</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<!-- ============ CHECKOUT ============ -->
+<div class="co" id="checkout" role="dialog" aria-modal="true" aria-label="Finalizar compra">
+  <div class="co-top">
+    <div class="container co-top-inner">
+      <a href="#" class="logo" onclick="closeCheckout(); return false;">
+        <svg width="30" height="30" viewBox="0 0 34 34" fill="none"><path d="M17 2L29 7V16C29 24 24 29.5 17 32C10 29.5 5 24 5 16V7L17 2Z" fill="#0B2545"/><path d="M11 17L15 21L23 12" stroke="#0F9D58" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Movimento Sem Toca
+      </a>
+      <span class="co-secure">🔒 Compra segura</span>
+      <button class="link-btn" onclick="closeCheckout()">← Voltar ao site</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="coFormWrap">
+      <h2 class="co-title">Finalizar compra</h2>
+      <form class="co-grid" id="coForm" novalidate onsubmit="submitOrder(event)">
+        <div>
+          <div class="co-card">
+            <h3>1. Seus dados</h3>
+            <p class="sub">Usamos estas informações para o contato e para o comprovante.</p>
+            <div class="fgrid">
+              <div class="f"><label for="fName">Nome completo</label><input id="fName" autocomplete="name" placeholder="Como no documento"><small class="err-msg"></small></div>
+              <div class="f s3"><label for="fDoc">CPF ou CNPJ</label><input id="fDoc" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00"><small class="err-msg"></small></div>
+              <div class="f s3"><label for="fPhone">WhatsApp</label><input id="fPhone" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"><small class="err-msg"></small></div>
+              <div class="f"><label for="fEmail">E-mail</label><input id="fEmail" type="email" autocomplete="email" placeholder="voce@email.com"><small class="err-msg"></small></div>
+            </div>
+          </div>
+
+          <div class="co-card">
+            <h3>2. Endereço do atendimento</h3>
+            <p class="sub">Onde nossa equipe fará a visita técnica.</p>
+            <div class="fgrid">
+              <div class="f s2"><label for="fCep">CEP</label><input id="fCep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9"><small class="err-msg"></small></div>
+              <div class="f s4" style="align-self:end;"><div class="cep-status" id="cepStatus"></div></div>
+              <div class="f s4"><label for="fStreet">Rua / Avenida</label><input id="fStreet" autocomplete="address-line1"><small class="err-msg"></small></div>
+              <div class="f s2"><label for="fNumber">Número</label><input id="fNumber" placeholder="Ex: 120"><small class="err-msg"></small></div>
+              <div class="f"><label for="fComp">Complemento <span class="opt">(apto, bloco, casa dos fundos)</span></label><input id="fComp" autocomplete="address-line2" placeholder="Ex: Apto 42, Bloco B"></div>
+              <div class="f s2"><label for="fDistrict">Bairro</label><input id="fDistrict"><small class="err-msg"></small></div>
+              <div class="f s3"><label for="fCity">Cidade</label><input id="fCity" autocomplete="address-level2"><small class="err-msg"></small></div>
+              <div class="f s1" style="grid-column:span 1;"><label for="fUf">UF</label><input id="fUf" maxlength="2" autocomplete="address-level1" style="text-transform:uppercase;"><small class="err-msg"></small></div>
+              <div class="f"><label for="fRef">Ponto de referência <span class="opt">(opcional)</span></label><input id="fRef" placeholder="Ex: ao lado da padaria"></div>
+              <div class="f s3 half"><label for="fDate">Data preferida <span class="opt">(opcional)</span></label><input id="fDate" type="date"></div>
+              <div class="f s3 half"><label for="fPeriod">Período</label>
+                <select id="fPeriod"><option value="Qualquer horário">Qualquer horário</option><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="co-card">
+            <h3>3. Pagamento</h3>
+            <p class="sub">Escolha como prefere pagar.</p>
+            <div class="pay-opts">
+              <label class="pay-opt sel" id="optCard"><input type="radio" name="pay" value="card" checked> Cartão de crédito</label>
+              <label class="pay-opt" id="optPix"><input type="radio" name="pay" value="pix"> Pix</label>
+            </div>
+            <div id="cardFields">
+              <div class="fgrid">
+                <div class="f"><label for="cNum">Número do cartão</label><input id="cNum" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000"><div class="brand-tag" id="brandTag"></div><small class="err-msg"></small></div>
+                <div class="f"><label for="cName">Nome impresso no cartão</label><input id="cName" autocomplete="off" style="text-transform:uppercase;"><small class="err-msg"></small></div>
+                <div class="f s2"><label for="cExp">Validade</label><input id="cExp" inputmode="numeric" autocomplete="off" placeholder="MM/AA" maxlength="5"><small class="err-msg"></small></div>
+                <div class="f s2"><label for="cCvv">CVV</label><input id="cCvv" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="4"><small class="err-msg"></small></div>
+                <div class="f s2"><label for="cInst">Parcelas</label><select id="cInst"></select></div>
+              </div>
+              <p class="lock-note">🔒 Os dados do cartão não são salvos neste navegador. Apenas os 4 últimos dígitos aparecem no histórico do pedido.</p>
+            </div>
+            <div id="pixFields" style="display:none;">
+              <p class="lock-note" style="margin-top:0;">Ao confirmar, você recebe o código Pix para pagamento. O atendimento é agendado assim que o pagamento é identificado.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="co-card co-summary">
+          <h3 style="margin-bottom:16px;">Resumo do pedido</h3>
+          <div id="coItems"></div>
+          <div class="sum-total"><span>Total hoje</span><strong id="coTotal">R$ 0,00</strong></div>
+          <button class="btn btn-wa btn-wa-lg" type="submit" id="coSubmit" style="font-size:16px; padding:16px 24px;">Confirmar pedido</button>
+          <p class="lock-note">Ao confirmar, você concorda com os Termos de Uso e com a Política de Privacidade.</p>
+        </aside>
+      </form>
+    </div>
+    <div id="coDone" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<!-- ============ MODAL: PLANO PERSONALIZADO ============ -->
+<div class="modal-overlay" id="customModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('customModal')">✕</button>
+    <h3>Monte seu plano personalizado</h3>
+    <p class="sub">Essas respostas vão direto para o especialista, já contextualizadas.</p>
+    <div class="field">
+      <label>Tipo de imóvel</label>
+      <select id="custType"><option>Casa</option><option>Apartamento</option><option>Comércio</option><option>Indústria</option></select>
+    </div>
+    <div class="field"><label>Tamanho aproximado (m²)</label><input type="number" id="custSize" placeholder="Ex: 120"></div>
+    <div class="field">
+      <label>Praga identificada</label>
+      <select id="custPest"><option>Baratas</option><option>Ratos / roedores</option><option>Cupins</option><option>Formigas</option><option>Ainda não sei — quero um diagnóstico</option></select>
+    </div>
+    <div class="field">
+      <label>Frequência desejada</label>
+      <select id="custFreq"><option>Pontual</option><option>Mensal</option><option>Trimestral</option><option>Semestral</option><option>Anual</option></select>
+    </div>
+    <button class="btn btn-wa btn-full" onclick="sendCustomPlan()">Enviar para o especialista</button>
+  </div>
+</div>
+
+<!-- ============ ONDE ATENDEMOS ============ -->
+<section class="where" id="onde-atendemos">
+  <div class="container">
+    <div class="where-grid">
+      <div id="realMap"></div>
+      <div>
+        <p class="section-tag">Onde atendemos</p>
+        <h2 class="section-title">Cobrimos toda a Região Metropolitana de São Paulo</h2>
+        <div class="city-list">
+          <div class="city-item main"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>São Paulo (Capital)</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Guarulhos</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Osasco</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>ABC Paulista</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>Barueri</div>
+          <div class="city-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>+33 municípios da RMSP</div>
+        </div>
+        <p class="city-note">Atendemos todos os 39 municípios da Região Metropolitana de São Paulo. Use o verificador de CEP ao lado para confirmar a sua região.</p>
+        <a class="btn btn-outline" href="https://wa.me/5511999999999?text=Ol%C3%A1%2C%20quero%20verificar%20se%20voc%C3%AAs%20atendem%20minha%20regi%C3%A3o" target="_blank">Verificar minha região no WhatsApp</a>
+      </div>
+    </div>
+
+    <div class="cep-card">
+      <h3>Verifique se atendemos o seu endereço</h3>
+      <p class="sub">Digite seu CEP e a gente confirma na hora se a sua região está na nossa área de cobertura.</p>
+      <div class="cep-form">
+        <input type="text" id="cepInput" placeholder="00000-000" maxlength="9">
+        <button class="btn btn-navy" onclick="checkCep()">Verificar</button>
+      </div>
+      <div class="cep-result" id="cepResult"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <div class="footer-logo">
+          <svg width="28" height="28" viewBox="0 0 34 34" fill="none">
+            <path d="M17 2L29 7V16C29 24 24 29.5 17 32C10 29.5 5 24 5 16V7L17 2Z" fill="#fff"/>
+            <path d="M11 17L15 21L23 12" stroke="#0B2545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Movimento Sem Toca
+        </div>
+        <p style="max-width:260px;">Paz para a sua casa. Cidades mais limpas.</p>
+        <div class="social-row">
+          <a href="#" aria-label="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></a>
+          <a href="#" aria-label="Facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z"/></svg></a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Links úteis</h4>
+        <a href="#quem-somos">Quem Somos</a>
+        <a href="#tecnologia">Tecnologia</a>
+        <a href="#planos">Planos</a>
+        <a href="#onde-atendemos">Onde Atendemos</a>
+        <a href="#">Política de Privacidade</a>
+        <a href="#">Termos de Uso</a>
+      </div>
+      <div class="footer-col">
+        <h4>Contato</h4>
+        <p>(11) 99999-9999</p>
+        <p>contato@movimentosemtoca.com.br</p>
+        <p>Seg. a Sáb. — 8h às 19h</p>
+      </div>
+      <div class="footer-col">
+        <h4>Institucional</h4>
+        <p>Movimento Sem Toca Controle de Pragas Ltda.</p>
+        <p>CNPJ: 00.000.000/0001-00</p>
+        <p>Responsável Técnico: [Nome], [Registro]</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Movimento Sem Toca. Todos os direitos reservados.</span>
+      <span class="secure-badge">🔒 Site seguro</span>
+    </div>
+  </div>
+</footer>
+
+<a class="float-wa" href="https://wa.me/5511999999999?text=Ol%C3%A1%2C%20quero%20falar%20com%20a%20Movimento%20Sem%20Toca" target="_blank" aria-label="Falar no WhatsApp">
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.29-1.39a9.9 9.9 0 0 0 4.7 1.2h.01c5.46 0 9.91-4.45 9.91-9.9C21.96 6.45 17.5 2 12.04 2Zm0 18.02h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.14.82.84-3.06-.2-.31a8.15 8.15 0 0 1-1.25-4.32c0-4.51 3.68-8.19 8.2-8.19 2.2 0 4.26.86 5.82 2.42a8.15 8.15 0 0 1 2.41 5.79c0 4.51-3.68 8.19-8.12 8.19Zm4.5-6.13c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.96-.15.16-.29.18-.53.06-.25-.12-1.05-.39-1.99-1.24-.74-.65-1.23-1.46-1.38-1.71-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.16-.25.24-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.85.83-.85 2.03s.87 2.35 1 2.51c.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.08.15-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+</a>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+  const WA_NUMBER = "5511999999999";
+
+  /* ---------- Header scroll shadow ---------- */
+  const header = document.getElementById('siteHeader');
+  window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 10));
+
+  /* ---------- Mobile nav ---------- */
+  const nav = document.getElementById('mainNav');
+  function toggleNav(){ nav.classList.toggle('open'); }
+  function closeNav(){ nav.classList.remove('open'); }
+
+  /* ---------- Hero carousel: 6 frases de impacto ---------- */
+  const heroData = [
+    {
+      img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMEIyNTQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTM0MDc0Ii8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0icCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNNDggMEgwVjQ4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNwKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExODAgMzAwKSBzY2FsZSgyLjYpIiBvcGFjaXR5PSIwLjIyIj48cGF0aCBkPSJNMCAtNjBMNTIgLTM4VjZDNTIgNDIgMzAgNjQgMCA3OEMtMzAgNjQgLTUyIDQyIC01MiA2Vi0zOFoiIGZpbGw9IiMwQjI1NDUiIHN0cm9rZT0iIzBGOUQ1OCIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTS0yMiA2TC02IDIyTDI0IC0xNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEY5RDU4IiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDUwIDU2MCkgc2NhbGUoMS42KSIgb3BhY2l0eT0iMC4zNSI+PHBhdGggZD0iTS05MCAwTDAgLTgwTDkwIDBWOTBILTkwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjUiIHN0cm9rZS13aWR0aD0iMyIvPjxyZWN0IHg9Ii0xOCIgeT0iMzAiIHdpZHRoPSIzNiIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMTgiLz48L2c+PC9zdmc+",
+      h1: "Você sente que a sua casa tem visitantes que não foram convidados comendo a sua comida?",
+      p: "Chame a gente para resolver esse pequeno problema."
+    },
+    {
+      img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMEIyNTQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGQ0ZDNhIi8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0icCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNNDggMEgwVjQ4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNwKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExNTAgMzYwKSBzY2FsZSgzKSIgb3BhY2l0eT0iMC4xOCI+PHBhdGggZD0iTTAgLTYwTDUyIC0zOFY2QzUyIDQyIDMwIDY0IDAgNzhDLTMwIDY0IC01MiA0MiAtNTIgNlYtMzhaIiBmaWxsPSIjMEIyNTQ1IiBzdHJva2U9IiMwRjlENTgiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik0tMjIgNkwtNiAyMkwyNCAtMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBGOUQ1OCIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PGNpcmNsZSBjeD0iMTE1MCIgY3k9IjM2MCIgcj0iMjYwIiBmaWxsPSJub25lIiBzdHJva2U9IiMwRjlENTgiIHN0cm9rZS1vcGFjaXR5PSIuMjUiIHN0cm9rZS13aWR0aD0iMyIvPjxjaXJjbGUgY3g9IjExNTAiIGN5PSIzNjAiIHI9IjE5MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEY5RDU4IiBzdHJva2Utb3BhY2l0eT0iLjIiIHN0cm9rZS13aWR0aD0iMyIvPjwvc3ZnPg==",
+      h1: "Ratos e baratas não pedem licença para entrar.",
+      p: "A gente devolve o controle para você — com segurança e sem susto."
+    },
+    {
+      img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTMzMTVjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMEIyNTQ1Ii8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0icCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNNDggMEgwVjQ4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNwKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExNTAgNDIwKSBzY2FsZSgzKSIgb3BhY2l0eT0iMC4yOCI+PHBhdGggZD0iTS05MCAwTDAgLTgwTDkwIDBWOTBILTkwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjUiIHN0cm9rZS13aWR0aD0iMyIvPjxyZWN0IHg9Ii0xOCIgeT0iMzAiIHdpZHRoPSIzNiIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMTgiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE1MCA0MzApIHNjYWxlKDEpIiBvcGFjaXR5PSIwLjkiPjxwYXRoIGQ9Ik0wIC02MEw1MiAtMzhWNkM1MiA0MiAzMCA2NCAwIDc4Qy0zMCA2NCAtNTIgNDIgLTUyIDZWLTM4WiIgZmlsbD0iIzBCMjU0NSIgc3Ryb2tlPSIjMEY5RDU4IiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJNLTIyIDZMLTYgMjJMMjQgLTE0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwRjlENTgiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjwvc3ZnPg==",
+      h1: "Sua família e seus pets merecem um ambiente livre de pragas.",
+      p: "Produtos seguros, aplicação responsável, resultado de verdade."
+    },
+    {
+      img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMEIyNTQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMWQ2ZjVhIi8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0icCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNNDggMEgwVjQ4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNwKSIvPjxjaXJjbGUgY3g9IjExMDAiIGN5PSIyNTAiIHI9IjE1MCIgZmlsbD0iIzBGOUQ1OCIgZmlsbC1vcGFjaXR5PSIuMTIiLz48Y2lyY2xlIGN4PSIxMjgwIiBjeT0iNTAwIiByPSIyMjAiIGZpbGw9IiMwRjlENTgiIGZpbGwtb3BhY2l0eT0iLjEyIi8+PGNpcmNsZSBjeD0iOTgwIiBjeT0iNjQwIiByPSI5MCIgZmlsbD0iIzBGOUQ1OCIgZmlsbC1vcGFjaXR5PSIuMTIiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTUwIDM4MCkgc2NhbGUoMi4yKSIgb3BhY2l0eT0iMC41Ij48cGF0aCBkPSJNMCAtNjBMNTIgLTM4VjZDNTIgNDIgMzAgNjQgMCA3OEMtMzAgNjQgLTUyIDQyIC01MiA2Vi0zOFoiIGZpbGw9IiMwQjI1NDUiIHN0cm9rZT0iIzBGOUQ1OCIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTS0yMiA2TC02IDIyTDI0IC0xNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEY5RDU4IiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L3N2Zz4=",
+      h1: "Discrição, tecnologia e resultado do primeiro contato à última isca revisada.",
+      p: "É assim que a gente trabalha, do diagnóstico ao relatório final."
+    },
+    {
+      img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMEIyNTQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTM0MDc0Ii8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0icCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNNDggMEgwVjQ4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNwKSIvPjxnIHN0cm9rZT0iIzBGOUQ1OCIgc3Ryb2tlLW9wYWNpdHk9Ii4zNSIgc3Ryb2tlLXdpZHRoPSIzIiBmaWxsPSJub25lIj48Y2lyY2xlIGN4PSIxMTMwIiBjeT0iMzYwIiByPSI0MCIvPjxjaXJjbGUgY3g9IjExMzAiIGN5PSIzNjAiIHI9IjExMCIvPjxjaXJjbGUgY3g9IjExMzAiIGN5PSIzNjAiIHI9IjE5MCIvPjxwYXRoIGQ9Ik0xMTMwIDEyMFY2MDBNODkwIDM2MEgxMzcwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExMzAgMzYwKSBzY2FsZSgwLjkpIiBvcGFjaXR5PSIwLjkiPjxwYXRoIGQ9Ik0wIC02MEw1MiAtMzhWNkM1MiA0MiAzMCA2NCAwIDc4Qy0zMCA2NCAtNTIgNDIgLTUyIDZWLTM4WiIgZmlsbD0iIzBCMjU0NSIgc3Ryb2tlPSIjMEY5RDU4IiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJNLTIyIDZMLTYgMjJMMjQgLTE0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwRjlENTgiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjwvc3ZnPg==",
+      h1: "Um diagnóstico bem feito pode ser o fim do problema que incomoda sua casa há meses.",
+      p: "Fale com um especialista e entenda o que está por trás da infestação."
+    },
+    {
+      img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMGQzYjJlIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMEIyNTQ1Ii8+PC9saW5lYXJHcmFkaWVudD48cGF0dGVybiBpZD0icCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNNDggMEgwVjQ4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDUiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNnKSIvPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNwKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExNTAgMzYwKSBzY2FsZSgzLjIpIiBvcGFjaXR5PSIwLjIiPjxwYXRoIGQ9Ik0wIC02MEw1MiAtMzhWNkM1MiA0MiAzMCA2NCAwIDc4Qy0zMCA2NCAtNTIgNDIgLTUyIDZWLTM4WiIgZmlsbD0iIzBCMjU0NSIgc3Ryb2tlPSIjMEY5RDU4IiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJNLTIyIDZMLTYgMjJMMjQgLTE0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwRjlENTgiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk4MCA2MDApIHNjYWxlKDEuMikiIG9wYWNpdHk9IjAuMyI+PHBhdGggZD0iTS05MCAwTDAgLTgwTDkwIDBWOTBILTkwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjUiIHN0cm9rZS13aWR0aD0iMyIvPjxyZWN0IHg9Ii0xOCIgeT0iMzAiIHdpZHRoPSIzNiIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMTgiLz48L2c+PC9zdmc+",
+      h1: "Cidades mais limpas começam em cada endereço que a gente atende.",
+      p: "Junte-se aos milhares de moradores da Grande SP que já contam com a gente."
+    }
+  ];
+
+  const slidesWrap = document.getElementById('heroSlides');
+  const textsWrap = document.getElementById('heroTexts');
+  const dotsWrap = document.getElementById('heroDots');
+
+  heroData.forEach((s, i) => {
+    const slide = document.createElement('div');
+    slide.className = 'hero-slide' + (i === 0 ? ' active' : '');
+    slide.style.backgroundImage = `url('${s.img}')`;
+    slide.dataset.index = i;
+    slidesWrap.appendChild(slide);
+
+    const dot = document.createElement('button');
+    if (i === 0) dot.classList.add('active');
+    dot.addEventListener('click', () => goTo(i));
+    dotsWrap.appendChild(dot);
+  });
+
+  const slideEls = document.querySelectorAll('.hero-slide');
+  const dots = dotsWrap.querySelectorAll('button');
+  let current = 0, timer;
+
+  function renderText(i){
+    textsWrap.innerHTML = `<h1>${heroData[i].h1}</h1><p class="lead">${heroData[i].p}</p>`;
+  }
+  renderText(0);
+
+  function goTo(i){
+    slideEls[current].classList.remove('active');
+    dots[current].classList.remove('active');
+    current = (i + slideEls.length) % slideEls.length;
+    slideEls[current].classList.add('active');
+    dots[current].classList.add('active');
+    renderText(current);
+    resetTimer();
+  }
+  function moveSlide(dir){ goTo(current + dir); }
+  function resetTimer(){ clearInterval(timer); timer = setInterval(() => moveSlide(1), 6500); }
+  resetTimer();
+
+  /* ---------- Modals ---------- */
+  function openModal(id){ document.getElementById(id).classList.add('open'); }
+  function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+  function openCustomPlan(){ openModal('customModal'); }
+  function sendCustomPlan(){
+    const type = document.getElementById('custType').value;
+    const size = document.getElementById('custSize').value || 'não informado';
+    const pest = document.getElementById('custPest').value;
+    const freq = document.getElementById('custFreq').value;
+    const msg = `Olá, quero montar um plano personalizado. Imóvel: ${type}, aproximadamente ${size} m². Praga identificada: ${pest}. Frequência desejada: ${freq}.`;
+    window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+    closeModal('customModal');
+  }
+
+  /* ================= CARRINHO + CHECKOUT ================= */
+  const PLANS = {
+    unico:      { name:'Atendimento Único', price:249, per:'',     desc:'1 visita técnica, diagnóstico e aplicação segura' },
+    mensal:     { name:'Plano Mensal',      price:129, per:'/mês', desc:'Visitas mensais, revisão de iscas e relatório' },
+    trimestral: { name:'Plano Trimestral',  price:99,  per:'/mês', desc:'Visitas trimestrais e garantia estendida' },
+    semestral:  { name:'Plano Semestral',   price:84,  per:'/mês', desc:'Visitas semestrais e prioridade de atendimento' },
+    anual:      { name:'Plano Anual',       price:69,  per:'/mês', desc:'Visitas programadas e suporte prioritário' }
+  };
+  const LS = { cart:'mst_cart_v1', profile:'mst_profile_v1', orders:'mst_orders_v1' };
+
+  const brl = n => n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const onlyDigits = s => String(s || '').replace(/\D/g, '');
+  const $ = id => document.getElementById(id);
+
+  function lsGet(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
+  function lsSet(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+  /* ---- Estado do carrinho (persistente neste navegador) ---- */
+  function loadCart(){
+    const c = lsGet(LS.cart, { items:[] });
+    const items = (c && Array.isArray(c.items) ? c.items : [])
+      .filter(i => i && PLANS[i.id] && i.qty > 0)
+      .map(i => ({ id:i.id, qty:Math.min(10, Math.floor(i.qty)), note:String(i.note || '').slice(0,120) }));
+    return { items };
+  }
+  let cart = loadCart();
+  let drawerTab = 'cart';
+  let orderDone = false;
+
+  const cartCount = () => cart.items.reduce((s,i) => s + i.qty, 0);
+  const cartTotal = () => cart.items.reduce((s,i) => s + PLANS[i.id].price * i.qty, 0);
+  function saveCart(){ lsSet(LS.cart, cart); renderCart(); }
+
+  function addToCart(id){
+    if(!PLANS[id]) return;
+    const ex = cart.items.find(i => i.id === id);
+    if(ex) ex.qty = Math.min(10, ex.qty + 1);
+    else cart.items.push({ id, qty:1, note:'' });
+    drawerTab = 'cart';
+    saveCart();
+    showToast(PLANS[id].name + ' adicionado ao carrinho');
+    openCart();
+  }
+  function changeQty(id, delta){
+    const it = cart.items.find(i => i.id === id);
+    if(!it) return;
+    it.qty = Math.max(1, Math.min(10, it.qty + delta));
+    saveCart();
+  }
+  function removeItem(id){
+    cart.items = cart.items.filter(i => i.id !== id);
+    saveCart();
+  }
+
+  /* ---- Drawer ---- */
+  function openCart(){
+    $('cartDrawer').classList.add('open'); $('drawerOverlay').classList.add('open');
+    $('cartDrawer').setAttribute('aria-hidden','false');
+    document.body.style.overflow = 'hidden';
+    renderCart();
+  }
+  function closeCart(){
+    $('cartDrawer').classList.remove('open'); $('drawerOverlay').classList.remove('open');
+    $('cartDrawer').setAttribute('aria-hidden','true');
+    if(!$('checkout').classList.contains('open')) document.body.style.overflow = '';
+  }
+  function switchTab(t){ drawerTab = t; renderCart(); }
+  function goToPlans(){ closeCart(); $('planos').scrollIntoView({ behavior:'smooth' }); }
+
+  function renderCart(){
+    const n = cartCount();
+    const badge = $('cartBadge');
+    badge.textContent = n;
+    badge.classList.toggle('show', n > 0);
+    $('tabCart').classList.toggle('active', drawerTab === 'cart');
+    $('tabOrders').classList.toggle('active', drawerTab === 'orders');
+    const body = $('drawerBody'), foot = $('drawerFoot');
+
+    if(drawerTab === 'cart'){
+      if(!cart.items.length){
+        body.innerHTML = '<div class="empty"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 2-1.5L21 7H6"/></svg><h4>Seu carrinho está vazio</h4><p>Escolha um plano para começar. Os itens ficam salvos mesmo se você atualizar a página.</p><button class="btn btn-navy" onclick="goToPlans()">Ver planos</button></div>';
+        foot.innerHTML = '';
+      } else {
+        body.innerHTML = cart.items.map(i => {
+          const p = PLANS[i.id];
+          return '<div class="ci">' +
+            '<div><div class="ci-name">' + esc(p.name) + '</div><div class="ci-meta">' + esc(p.desc) + '</div>' +
+            (i.note ? '<div class="ci-meta">Imóvel: ' + esc(i.note) + '</div>' : '') + '</div>' +
+            '<div class="ci-price">' + brl(p.price * i.qty) + (p.per ? '<small>' + p.per + '</small>' : '') + '</div>' +
+            '<div class="ci-actions"><div class="qty">' +
+              '<button onclick="changeQty(\'' + i.id + '\',-1)" aria-label="Diminuir">−</button><span>' + i.qty + '</span>' +
+              '<button onclick="changeQty(\'' + i.id + '\',1)" aria-label="Aumentar">+</button></div>' +
+            '<button class="link-btn" onclick="removeItem(\'' + i.id + '\')">Excluir</button></div></div>';
+        }).join('');
+        const hasRec = cart.items.some(i => PLANS[i.id].per);
+        foot.innerHTML =
+          '<div class="sub-row"><span>Subtotal (' + n + (n === 1 ? ' item' : ' itens') + ')</span><strong>' + brl(cartTotal()) + '</strong></div>' +
+          (hasRec ? '<p class="foot-note">Nos planos, o valor exibido é mensal.</p>' : '<p class="foot-note">Você revisa tudo antes de pagar.</p>') +
+          '<button class="btn btn-wa" style="width:100%; justify-content:center;" onclick="startCheckout()">Finalizar compra</button>';
+      }
+    } else {
+      const orders = lsGet(LS.orders, []);
+      foot.innerHTML = '';
+      if(!orders.length){
+        body.innerHTML = '<div class="empty"><h4>Nenhum pedido ainda</h4><p>Os pedidos feitos neste navegador aparecem aqui.</p></div>';
+      } else {
+        body.innerHTML = orders.map(o =>
+          '<div class="ord"><div class="ord-top"><span>' + esc(o.id) + '</span><span>' + brl(o.total) + '</span></div>' +
+          '<div class="ord-meta">' + esc(o.date) + '</div>' +
+          '<div class="ord-meta">' + o.items.map(i => i.qty + ' × ' + esc(i.name)).join(', ') + '</div>' +
+          '<span class="pill ' + (o.pay.method === 'pix' ? 'wait' : '') + '">' + (o.pay.method === 'pix' ? 'Aguardando pagamento Pix' : 'Pagamento aprovado (simulação)') + '</span></div>'
+        ).join('');
+      }
+    }
+
+    if($('checkout').classList.contains('open') && !orderDone){
+      if(!cart.items.length) closeCheckout(); else renderSummary();
+    }
+  }
+
+  /* Sincroniza entre abas do mesmo navegador */
+  window.addEventListener('storage', e => { if(e.key === LS.cart){ cart = loadCart(); renderCart(); } });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeCart(); });
+
+  let toastT;
+  function showToast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  /* ---- Validações ---- */
+  function validCPF(v){
+    const c = onlyDigits(v);
+    if(c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+    for(let t = 9; t < 11; t++){
+      let s = 0;
+      for(let i = 0; i < t; i++) s += c[i] * (t + 1 - i);
+      if(((s * 10) % 11) % 10 != c[t]) return false;
+    }
+    return true;
+  }
+  function validCNPJ(v){
+    const c = onlyDigits(v);
+    if(c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+    const calc = len => { let s = 0, p = len - 7; for(let i = 0; i < len; i++){ s += c[i] * p--; if(p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+    return calc(12) == c[12] && calc(13) == c[13];
+  }
+  function luhn(n){
+    let s = 0, alt = false;
+    for(let i = n.length - 1; i >= 0; i--){ let d = +n[i]; if(alt){ d *= 2; if(d > 9) d -= 9; } s += d; alt = !alt; }
+    return s % 10 === 0;
+  }
+  function brandOf(n){
+    if(/^(4011|4312|4389|4514|4576|5041|5066|5067|509\d|6277|6362|6363|650\d|6516|6550)/.test(n)) return 'Elo';
+    if(/^4/.test(n)) return 'Visa';
+    if(/^(5[1-5]\d|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720)/.test(n)) return 'Mastercard';
+    if(/^3[47]/.test(n)) return 'American Express';
+    return '';
+  }
+
+  /* ---- Máscaras ---- */
+  function maskDoc(v){
+    const d = onlyDigits(v).slice(0,14);
+    if(d.length <= 11) return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+    return d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2');
+  }
+  function maskPhone(v){
+    const d = onlyDigits(v).slice(0,11);
+    if(d.length <= 2) return d;
+    if(d.length <= 6) return '(' + d.slice(0,2) + ') ' + d.slice(2);
+    if(d.length <= 10) return '(' + d.slice(0,2) + ') ' + d.slice(2,6) + '-' + d.slice(6);
+    return '(' + d.slice(0,2) + ') ' + d.slice(2,7) + '-' + d.slice(7);
+  }
+  const maskCep = v => { const d = onlyDigits(v).slice(0,8); return d.length > 5 ? d.slice(0,5) + '-' + d.slice(5) : d; };
+  function maskCard(v){
+    const d = onlyDigits(v).slice(0,19);
+    if(/^3[47]/.test(d)) return [d.slice(0,4), d.slice(4,10), d.slice(10,15)].filter(Boolean).join(' ');
+    return d.replace(/(\d{4})(?=\d)/g, '$1 ');
+  }
+  const maskExp = v => { const d = onlyDigits(v).slice(0,4); return d.length > 2 ? d.slice(0,2) + '/' + d.slice(2) : d; };
+
+  $('fDoc').addEventListener('input', e => e.target.value = maskDoc(e.target.value));
+  $('fPhone').addEventListener('input', e => e.target.value = maskPhone(e.target.value));
+  $('fCep').addEventListener('input', e => { e.target.value = maskCep(e.target.value); lookupCep(); });
+  $('cNum').addEventListener('input', e => {
+    e.target.value = maskCard(e.target.value);
+    const b = brandOf(onlyDigits(e.target.value));
+    $('brandTag').textContent = b;
+    $('cCvv').maxLength = b === 'American Express' ? 4 : 3;
+  });
+  $('cExp').addEventListener('input', e => e.target.value = maskExp(e.target.value));
+  $('cCvv').addEventListener('input', e => e.target.value = onlyDigits(e.target.value));
+  $('fUf').addEventListener('input', e => e.target.value = e.target.value.replace(/[^a-zA-Z]/g,'').toUpperCase());
+
+  /* ---- Perfil salvo (sem CPF e sem cartão) ---- */
+  const PROFILE_FIELDS = ['fName','fEmail','fPhone','fCep','fStreet','fNumber','fComp','fDistrict','fCity','fUf','fRef'];
+  function saveProfile(){ const prof = {}; PROFILE_FIELDS.forEach(k => prof[k] = $(k).value); lsSet(LS.profile, prof); }
+  PROFILE_FIELDS.forEach(id => $(id).addEventListener('input', saveProfile));
+  function fillFromProfile(){
+    const prof = lsGet(LS.profile, {});
+    PROFILE_FIELDS.forEach(k => { if(prof[k] && !$(k).value) $(k).value = prof[k]; });
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    $('fDate').min = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  /* ---- Pagamento: alternar cartão / Pix ---- */
+  document.querySelectorAll('input[name="pay"]').forEach(r => r.addEventListener('change', () => {
+    const isCard = document.querySelector('input[name="pay"]:checked').value === 'card';
+    $('cardFields').style.display = isCard ? '' : 'none';
+    $('pixFields').style.display = isCard ? 'none' : '';
+    $('optCard').classList.toggle('sel', isCard);
+    $('optPix').classList.toggle('sel', !isCard);
+  }));
+
+  /* ---- CEP (ViaCEP) + cobertura ---- */
+  const coverageOk = (city, uf) => RMSP_NORMALIZED.includes(normalize(city)) && String(uf).toUpperCase() === 'SP';
+  async function lookupCep(){
+    const raw = onlyDigits($('fCep').value), st = $('cepStatus');
+    if(raw.length !== 8){ st.className = 'cep-status'; st.textContent = ''; return; }
+    st.className = 'cep-status show'; st.textContent = 'Buscando endereço...';
+    try{
+      const d = await (await fetch('https://viacep.com.br/ws/' + raw + '/json/')).json();
+      if(onlyDigits($('fCep').value) !== raw) return;
+      if(d.erro){ st.className = 'cep-status show bad'; st.textContent = 'CEP não encontrado. Confira ou preencha o endereço manualmente.'; return; }
+      if(d.logradouro) $('fStreet').value = d.logradouro;
+      if(d.bairro) $('fDistrict').value = d.bairro;
+      $('fCity').value = d.localidade || ''; $('fUf').value = d.uf || '';
+      saveProfile();
+      if(coverageOk(d.localidade, d.uf)){ st.className = 'cep-status show ok'; st.textContent = '✔ Atendemos ' + d.localidade + '.'; $('fNumber').focus(); }
+      else { st.className = 'cep-status show bad'; st.textContent = 'Ainda não atendemos ' + (d.localidade || 'essa região') + ' - ' + (d.uf || '') + '. Fale com a gente pelo WhatsApp.'; }
+    }catch(err){
+      st.className = 'cep-status show bad'; st.textContent = 'Não foi possível buscar o CEP agora. Preencha o endereço manualmente.';
+    }
+  }
+
+  /* ---- Abrir / fechar checkout ---- */
+  function startCheckout(){
+    if(!cart.items.length) return;
+    orderDone = false;
+    closeCart();
+    fillFromProfile();
+    renderSummary();
+    $('coFormWrap').style.display = ''; $('coDone').style.display = 'none';
+    $('checkout').classList.add('open');
+    $('checkout').scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeCheckout(){
+    $('checkout').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function renderSummary(){
+    $('coItems').innerHTML = cart.items.map(i => {
+      const p = PLANS[i.id];
+      return '<div class="sum-row"><span>' + i.qty + ' × ' + esc(p.name) + (p.per ? ' <span class="opt">(' + brl(p.price) + p.per + ')</span>' : '') + '</span><span>' + brl(p.price * i.qty) + '</span></div>';
+    }).join('');
+    const t = cartTotal();
+    $('coTotal').textContent = brl(t);
+    const sel = $('cInst'), cur = sel.value || '1';
+    sel.innerHTML = [1,2,3].map(n => '<option value="' + n + '">' + n + 'x de ' + brl(t / n) + ' sem juros</option>').join('');
+    sel.value = cur;
+  }
+
+  /* ---- Validação e envio do pedido ---- */
+  function clearErrors(){ document.querySelectorAll('#coForm .f.err').forEach(f => f.classList.remove('err')); }
+  function setErr(errs, id, msg){ errs.push([id, msg]); }
+  function showErrs(errs){
+    errs.forEach(([id, msg]) => { const f = $(id).closest('.f'); f.classList.add('err'); const m = f.querySelector('.err-msg'); if(m) m.textContent = msg; });
+    const first = $(errs[0][0]); first.scrollIntoView({ behavior:'smooth', block:'center' }); first.focus({ preventScroll:true });
+    showToast('Revise os campos destacados.');
+  }
+
+  function submitOrder(e){
+    e.preventDefault();
+    clearErrors();
+    if(!cart.items.length){ showToast('Seu carrinho está vazio.'); closeCheckout(); return; }
+    const v = id => $(id).value.trim();
+    const method = document.querySelector('input[name="pay"]:checked').value;
+    const errs = [];
+
+    if(v('fName').split(/\s+/).filter(Boolean).length < 2) setErr(errs, 'fName', 'Informe nome e sobrenome.');
+    const doc = onlyDigits(v('fDoc'));
+    if(!(doc.length === 11 ? validCPF(doc) : doc.length === 14 ? validCNPJ(doc) : false)) setErr(errs, 'fDoc', 'CPF ou CNPJ inválido.');
+    if(onlyDigits(v('fPhone')).length < 10) setErr(errs, 'fPhone', 'Informe um WhatsApp com DDD.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('fEmail'))) setErr(errs, 'fEmail', 'E-mail inválido.');
+    if(onlyDigits(v('fCep')).length !== 8) setErr(errs, 'fCep', 'CEP inválido.');
+    if(!v('fStreet')) setErr(errs, 'fStreet', 'Informe a rua.');
+    if(!v('fNumber')) setErr(errs, 'fNumber', 'Informe o número (ou S/N).');
+    if(!v('fDistrict')) setErr(errs, 'fDistrict', 'Informe o bairro.');
+    if(!v('fCity')) setErr(errs, 'fCity', 'Informe a cidade.');
+    if(v('fUf').length !== 2) setErr(errs, 'fUf', 'UF.');
+    else if(v('fCity') && !coverageOk(v('fCity'), v('fUf'))) setErr(errs, 'fCity', 'Ainda não atendemos esta cidade.');
+
+    let last4 = '', brand = '';
+    if(method === 'card'){
+      const num = onlyDigits(v('cNum'));
+      brand = brandOf(num); last4 = num.slice(-4);
+      if(num.length < 13 || num.length > 19 || !luhn(num)) setErr(errs, 'cNum', 'Número de cartão inválido.');
+      if(v('cName').split(/\s+/).filter(Boolean).length < 2) setErr(errs, 'cName', 'Informe o nome como está no cartão.');
+      const m = v('cExp').match(/^(\d{2})\/(\d{2})$/);
+      const now = new Date();
+      if(!m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1], 1) <= now) setErr(errs, 'cExp', 'Validade inválida ou vencida.');
+      const cvvLen = brand === 'American Express' ? 4 : 3;
+      if(onlyDigits(v('cCvv')).length !== cvvLen) setErr(errs, 'cCvv', 'CVV com ' + cvvLen + ' dígitos.');
+    }
+    if(errs.length){ showErrs(errs); return; }
+
+    const btn = $('coSubmit');
+    btn.disabled = true; btn.textContent = 'Processando...';
+
+    /* PRODUÇÃO: aqui o cartão é tokenizado pelo gateway (Mercado Pago, Pagar.me, Stripe)
+       e o pedido enviado ao backend. Neste protótipo o pagamento é apenas simulado. */
+    setTimeout(() => {
+      const total = cartTotal();
+      const inst = +$('cInst').value || 1;
+      const order = {
+        id: 'MST-' + new Date().toISOString().slice(2,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6).toUpperCase(),
+        date: new Date().toLocaleString('pt-BR'),
+        items: cart.items.map(i => ({ name:PLANS[i.id].name, qty:i.qty, price:PLANS[i.id].price, note:i.note })),
+        total,
+        customer: { name:v('fName'), email:v('fEmail'), phone:v('fPhone') },
+        address: { cep:v('fCep'), street:v('fStreet'), number:v('fNumber'), comp:v('fComp'), district:v('fDistrict'), city:v('fCity'), uf:v('fUf'), ref:v('fRef') },
+        schedule: { date:v('fDate'), period:$('fPeriod').value },
+        pay: { method, brand, last4, inst: method === 'card' ? inst : 1 }
+      };
+      const orders = lsGet(LS.orders, []); orders.unshift(order); lsSet(LS.orders, orders.slice(0,30));
+
+      ['cNum','cName','cExp','cCvv'].forEach(id => $(id).value = '');
+      $('brandTag').textContent = '';
+      btn.disabled = false; btn.textContent = 'Confirmar pedido';
+
+      cart = { items:[] }; orderDone = true; saveCart();
+      showDone(order);
+    }, 1200);
+  }
+
+  function showDone(o){
+    const a = o.address;
+    const addr = a.street + ', ' + a.number + (a.comp ? ' - ' + a.comp : '') + ' - ' + a.district + ', ' + a.city + '/' + a.uf + ' - CEP ' + a.cep;
+    const payTxt = o.pay.method === 'pix' ? 'Pix (aguardando pagamento)' : (o.pay.brand || 'Cartão') + ' final ' + o.pay.last4 + ' em ' + o.pay.inst + 'x';
+    const sched = o.schedule.date ? new Date(o.schedule.date + 'T12:00:00').toLocaleDateString('pt-BR') + ' - ' + o.schedule.period : 'A combinar pelo WhatsApp';
+    const msg = 'Olá, acabei de fazer o pedido ' + o.id + ' no site.\n' +
+      o.items.map(i => '- ' + i.qty + 'x ' + i.name).join('\n') +
+      '\nTotal: ' + brl(o.total) + '\nNome: ' + o.customer.name + '\nEndereço: ' + addr + '\nAgendamento: ' + sched;
+    $('coDone').innerHTML =
+      '<div class="done"><div class="done-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg></div>' +
+      '<h2>Pedido registrado!</h2>' +
+      '<p style="color:var(--gray-text); font-size:15px;">Enviamos o resumo para ' + esc(o.customer.email) + '. Nossa equipe confirma o agendamento pelo WhatsApp.</p>' +
+      '<div class="nf"><h4>🧾 Comprovante do pedido (simulação)</h4>' +
+      '<div class="nf-row"><span>Pedido</span><span>' + esc(o.id) + '</span></div>' +
+      '<div class="nf-row"><span>Data</span><span>' + esc(o.date) + '</span></div>' +
+      '<div class="nf-row"><span>Cliente</span><span>' + esc(o.customer.name) + '</span></div>' +
+      o.items.map(i => '<div class="nf-row"><span>' + i.qty + ' × ' + esc(i.name) + '</span><span>' + brl(i.price * i.qty) + '</span></div>').join('') +
+      '<div class="nf-row"><span>Total</span><span><strong>' + brl(o.total) + '</strong></span></div>' +
+      '<div class="nf-row"><span>Pagamento</span><span>' + esc(payTxt) + '</span></div>' +
+      '<div class="nf-row"><span>Local</span><span>' + esc(addr) + '</span></div>' +
+      '<div class="nf-row"><span>Agendamento</span><span>' + esc(sched) + '</span></div>' +
+      '<p class="nf-disclaimer">* Comprovante de demonstração. A Nota Fiscal de Serviço oficial (NFS-e) é emitida pelo sistema da empresa, integrado à Prefeitura, após a confirmação do pagamento.</p></div>' +
+      '<div class="done-actions"><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg) + '">Confirmar no WhatsApp</a>' +
+      '<button class="btn btn-outline" type="button" onclick="closeCheckout()">Voltar ao site</button></div></div>';
+    $('toast').classList.remove('show');
+    $('coFormWrap').style.display = 'none'; $('coDone').style.display = '';
+    $('checkout').scrollTop = 0;
+  }
+
+  renderCart();
+
+  /* ---------- Mapa real (Leaflet / OpenStreetMap) ---------- */
+  if (window.L) {
+  const map = L.map('realMap', { scrollWheelZoom: false }).setView([-23.58, -46.62], 9.5);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxZoom: 18
+  }).addTo(map);
+
+  // Área de cobertura aproximada (RMSP)
+  L.circle([-23.58, -46.62], {
+    radius: 42000, color: '#0F9D58', weight: 2, fillColor: '#0F9D58', fillOpacity: 0.08
+  }).addTo(map);
+
+  const greenIcon = L.divIcon({
+    className: '', html: '<div style="width:14px;height:14px;background:#0F9D58;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.3);"></div>',
+    iconSize: [14,14], iconAnchor: [7,7]
+  });
+
+  const cities = [
+    { name: "São Paulo (Capital)", lat: -23.5505, lng: -46.6333 },
+    { name: "Guarulhos", lat: -23.4628, lng: -46.5333 },
+    { name: "Osasco", lat: -23.5325, lng: -46.7917 },
+    { name: "Barueri", lat: -23.5106, lng: -46.8761 },
+    { name: "Santo André", lat: -23.6639, lng: -46.5383 },
+    { name: "São Bernardo do Campo", lat: -23.6939, lng: -46.5650 },
+    { name: "São Caetano do Sul", lat: -23.6229, lng: -46.5546 },
+    { name: "Diadema", lat: -23.6858, lng: -46.6203 },
+    { name: "Taboão da Serra", lat: -23.6089, lng: -46.7572 },
+    { name: "Carapicuíba", lat: -23.5225, lng: -46.8356 }
+  ];
+  cities.forEach(c => L.marker([c.lat, c.lng], { icon: greenIcon }).addTo(map).bindPopup(c.name));
+  }
+
+  /* ---------- Verificador de CEP (ViaCEP) ---------- */
+  const RMSP_CITIES = [
+    "arujá","barueri","biritiba mirim","biritiba-mirim","caieiras","cajamar","carapicuíba","cotia",
+    "diadema","embu das artes","embu-guaçu","ferraz de vasconcelos","francisco morato","franco da rocha",
+    "guararema","guarulhos","itapecerica da serra","itapevi","itaquaquecetuba","jandira","juquitiba",
+    "mairiporã","mauá","mogi das cruzes","osasco","pirapora do bom jesus","poá","ribeirão pires",
+    "rio grande da serra","salesópolis","santa isabel","santana de parnaíba","santo andré",
+    "são bernardo do campo","são caetano do sul","são lourenço da serra","são paulo","suzano",
+    "taboão da serra","vargem grande paulista"
+  ];
+
+  function normalize(str){
+    return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  }
+  const RMSP_NORMALIZED = RMSP_CITIES.map(normalize);
+
+  async function checkCep(){
+    const raw = document.getElementById('cepInput').value.replace(/\D/g, '');
+    const resultBox = document.getElementById('cepResult');
+    resultBox.className = 'cep-result';
+
+    if (raw.length !== 8){
+      resultBox.classList.add('show', 'err');
+      resultBox.innerHTML = '⚠️ Digite um CEP válido com 8 dígitos.';
+      return;
+    }
+
+    resultBox.classList.add('show', 'err');
+    resultBox.innerHTML = 'Verificando...';
+
+    try{
+      const res = await fetch(`https://viacep.com.br/ws/${raw}/json/`);
+      const data = await res.json();
+
+      if (data.erro){
+        resultBox.className = 'cep-result show err';
+        resultBox.innerHTML = '❌ CEP não encontrado. Confira os números digitados.';
+        return;
+      }
+
+      const city = data.localidade || '';
+      const covered = RMSP_NORMALIZED.includes(normalize(city));
+
+      if (covered){
+        resultBox.className = 'cep-result show ok';
+        resultBox.innerHTML = `✅ Boa notícia! Atendemos <b>${city} - ${data.uf}</b>. Fale com a gente para agendar sua visita.`;
+      } else {
+        resultBox.className = 'cep-result show no';
+        resultBox.innerHTML = `😕 Ainda não confirmamos cobertura em <b>${city || 'sua região'} - ${data.uf || ''}</b>. Fale com a gente — avaliamos exceções fora da área padrão.`;
+      }
+    } catch(e){
+      resultBox.className = 'cep-result show err';
+      resultBox.innerHTML = '⚠️ Não foi possível verificar agora. Tente novamente em instantes.';
+    }
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+FOTOS DO SITE
+Coloque aqui fotos reais (JPG) com EXATAMENTE estes nomes. Se o arquivo .jpg existir, ele
+aparece; se não, o site usa a ilustração .svg de mesmo nome.
+
+  quem-somos.jpg          (4:3)  seção "Quem somos"
+  tech-equipamentos.jpg   (3:2)  card Equipamentos de precisão
+  tech-seguro.jpg         (3:2)  card Produtos seguros
+  tech-conformidade.jpg   (3:2)  card Conformidade total
+  hero-1.jpg ... hero-6.jpg (16:9, 1600px+)  slides do carrossel (texto fica à esquerda)

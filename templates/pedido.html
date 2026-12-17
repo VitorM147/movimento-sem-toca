@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Pedido {{ ped["id"] }} · Movimento Sem Toca{% endblock %}
+{% block content %}
+<div class="page"><div class="container">
+  <div class="done">
+    <div class="done-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></div>
+    <h1>Pedido registrado!</h1>
+    <p style="color:var(--gray-text);">Guardamos o resumo para {{ ped["email"] }}. Nossa equipe confirma o agendamento pelo WhatsApp.</p>
+    <p style="margin-top:10px;"><span class="pill {% if ped['status'] == 'aguardando_pagamento' %}wait{% endif %}">{{ "Aguardando pagamento Pix" if ped["status"] == "aguardando_pagamento" else "Pagamento aprovado (simulação)" }}</span></p>
+
+    <section class="nf" aria-label="Comprovante">
+      <h2>🧾 Comprovante do pedido (simulação)</h2>
+      <div class="nf-row"><span>Pedido</span><span>{{ ped["id"] }}</span></div>
+      <div class="nf-row"><span>Data</span><span>{{ ped["criado_em"]|dt }}</span></div>
+      <div class="nf-row"><span>Cliente</span><span>{{ ped["nome"] }}</span></div>
+      <div class="nf-row"><span>CPF/CNPJ</span><span>{{ ped["documento"]|doc_mask }}</span></div>
+      {% for i in itens %}
+      <div class="nf-row"><span>{{ i["quantidade"] }} × {{ i["nome"] }}{% if i["recorrente"] %} ({{ i["preco_centavos"]|brl }}/mês){% endif %}</span><span>{{ (i["preco_centavos"] * i["quantidade"])|brl }}</span></div>
+      {% endfor %}
+      <div class="nf-row"><span>Total</span><span><strong>{{ ped["total_centavos"]|brl }}</strong></span></div>
+      <div class="nf-row"><span>Pagamento</span><span>{% if ped["pagamento_metodo"] == "pix" %}Pix{% else %}{{ ped["pagamento_bandeira"] }} final {{ ped["pagamento_final"] }} em {{ ped["parcelas"] }}x{% endif %}</span></div>
+      <div class="nf-row"><span>Local</span><span>{{ ped["rua"] }}, {{ ped["numero"] }}{% if ped["complemento"] %} - {{ ped["complemento"] }}{% endif %} - {{ ped["bairro"] }}, {{ ped["cidade"] }}/{{ ped["uf"] }} - CEP {{ ped["cep"][:5] }}-{{ ped["cep"][5:] }}</span></div>
+      <div class="nf-row"><span>Agendamento</span><span>{% if ped["data_preferida"] %}{{ ped["data_preferida"]|data_br }} · {{ ped["periodo"] }}{% else %}A combinar pelo WhatsApp{% endif %}</span></div>
+      <div class="nf-row"><span>Nota fiscal</span><span>Será emitida após a confirmação do pagamento</span></div>
+      <p class="note">* Comprovante de demonstração. A Nota Fiscal de Serviço oficial (NFS-e) é emitida pelo sistema da empresa, integrado à Prefeitura, após a confirmação do pagamento.</p>
+    </section>
+
+    <div class="actions">
+      <a class="btn btn-wa" target="_blank" rel="noopener" href="{{ wa_link(msg_wa) }}">Confirmar no WhatsApp</a>
+      <button class="btn btn-outline" type="button" onclick="window.print()">Imprimir</button>
+      <a class="btn btn-outline" href="{{ url_for('pedidos') }}">Meus pedidos</a>
+    </div>
+  </div>
+</div></div>
+{% endblock %}
