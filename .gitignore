@@ -6,3 +6,8 @@ loja.db-shm
 .secret_key
 .venv/
 .pytest_cache/
+.admin_password
+*.db
+*.db-wal
+*.db-shm
+.env
